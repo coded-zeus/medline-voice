@@ -1,0 +1,39 @@
+export const config = {
+  port: Number(process.env.PORT ?? 8080),
+  // Public host Twilio reaches you on, without protocol, e.g. "abc123.ngrok-free.app".
+  publicHost: process.env.PUBLIC_HOST,
+
+  geminiApiKey: process.env.GEMINI_API_KEY,
+  // Check the exact model names available to your key in Google AI Studio.
+  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
+  // Used when the main model is busy (503) or rate limited (429).
+  geminiFallbackModel: process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.1-flash-lite',
+  // Low thinking keeps replies fast enough for a phone call. MINIMAL is not supported by every model.
+  geminiThinkingLevel: process.env.GEMINI_THINKING_LEVEL ?? 'MINIMAL',
+  // Give up on a slow model reply so the caller is not left in silence.
+  geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS ?? 12000),
+
+  twilioAccountSid: process.env.TWILIO_ACCOUNT_SID,
+  twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
+  twilioPhoneNumber: process.env.TWILIO_PHONE_NUMBER,
+
+  // For calling from the browser (public/index.html). Create an API key and a TwiML App in the Twilio Console.
+  twilioApiKeySid: process.env.TWILIO_API_KEY_SID,
+  twilioApiKeySecret: process.env.TWILIO_API_KEY_SECRET,
+  twimlAppSid: process.env.TWIML_APP_SID,
+  // Limits that protect your credit from abuse of the public demo.
+  maxCallSeconds: Number(process.env.MAX_CALL_SECONDS ?? 300),
+  maxBrowserCallsPerHour: Number(process.env.MAX_BROWSER_CALLS_PER_HOUR ?? 6),
+
+  // Reject requests without a valid Twilio signature. Only turn off for local testing.
+  validateTwilioSignature: process.env.VALIDATE_TWILIO_SIGNATURE !== 'false',
+
+  // Optional: pick a different TTS voice (see Twilio's Conversation Relay voice docs).
+  ttsProvider: process.env.TTS_PROVIDER,
+  ttsVoice: process.env.TTS_VOICE,
+
+  welcomeGreeting: process.env.WELCOME_GREETING ??
+    'Hello, this is MedLine. Which medicine are you looking for, and what area are you in?',
+
+  maxSmsPerCall: 2,
+};

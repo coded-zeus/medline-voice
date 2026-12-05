@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MedLine</title>
+  <meta name="description" content="Call MedLine from your browser to find medicine prices and stock at pharmacies near you in Ikeja, Lagos.">
+  <style>
+    :root {
+      --bg: #f6f7f4; --card: #ffffff; --text: #17201b; --muted: #5b6660;
+      --accent: #0f7b4f; --accent-text: #ffffff; --danger: #b3261e; --border: #dfe4df;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #101512; --card: #171d19; --text: #e8eee9; --muted: #9aa69f;
+        --accent: #34b37a; --accent-text: #0b1a12; --danger: #f2867f; --border: #2a332d;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: grid; place-items: center; padding: 24px 16px;
+    }
+    main { width: 100%; max-width: 460px; }
+    h1 { font-size: 28px; margin: 0 0 4px; }
+    .lead { color: var(--muted); margin: 0 0 24px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+    button {
+      width: 100%; border: 0; border-radius: 12px; padding: 16px; font: inherit; font-weight: 600;
+      cursor: pointer; background: var(--accent); color: var(--accent-text);
+    }
+    button.hangup { background: var(--danger); color: #fff; }
+    button:disabled { opacity: .6; cursor: default; }
+    #status { margin: 12px 0 0; min-height: 1.5em; color: var(--muted); text-align: center; }
+    h2 { font-size: 16px; margin: 24px 0 8px; }
+    ul { margin: 0; padding-left: 20px; color: var(--muted); }
+    li { margin: 4px 0; }
+    .note { font-size: 13px; color: var(--muted); margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>MedLine</h1>
+    <p class="lead">Find which pharmacy near you has your medicine, and what it costs. Just talk.</p>
+
+    <div class="card">
+      <button id="call">Call MedLine</button>
+      <p id="status" role="status" aria-live="polite">Uses your microphone. Calls end after 5 minutes.</p>
+
+      <h2>Things to try</h2>
+      <ul>
+        <li>"I need Augmentin around Ogba."</li>
+        <li>"Abeg where I fit buy Panadol for Opebi?"</li>
+        <li>"Is it far? Which one is closest?"</li>
+        <li>"My head dey pain, wetin I go take?"</li>
+      </ul>
+    </div>
+
+    <p class="note">Covers pharmacies in and around Ikeja, Lagos. The pharmacies and prices in this demo are sample data. MedLine gives prices and locations only, not medical advice. In an emergency, call 112.</p>
+  </main>
+
+  <script src="https://unpkg.com/@twilio/voice-sdk@2.19.0/dist/twilio.min.js"></script>
+  <script>
+    const btn = document.getElementById('call');
+    const status = document.getElementById('status');
+    let call = null;
+
+    const setIdle = (msg) => {
+      call = null;
+      btn.textContent = 'Call MedLine';
+      btn.className = '';
+      btn.disabled = false;
+      if (msg) status.textContent = msg;
+    };
+
+    btn.addEventListener('click', async () => {
+      if (call) { call.disconnect(); return; }
+      btn.disabled = true;
+      status.textContent = 'Connecting...';
+      try {
+        const res = await fetch('/token');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not start the call.');
+
+        const device = new Twilio.Device(data.token, { codecPreferences: ['opus', 'pcmu'] });
+        call = await device.connect();
+        btn.textContent = 'Hang up';
+        btn.className = 'hangup';
+        btn.disabled = false;
+
+        call.on('accept', () => { status.textContent = 'Connected. Start talking.'; });
+        call.on('disconnect', () => { device.destroy(); setIdle('Call ended.'); });
+        call.on('cancel', () => { device.destroy(); setIdle('Call ended.'); });
+        call.on('error', (e) => { device.destroy(); setIdle(`Call failed: ${e.message}`); });
+      } catch (e) {
+        setIdle(e.message.includes('Permission') ? 'Please allow microphone access and try again.' : e.message);
+      }
+    });
+  </script>
+</body>
+</html>

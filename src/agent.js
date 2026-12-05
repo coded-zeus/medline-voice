@@ -1,0 +1,153 @@
+import { GoogleGenAI } from '@google/genai';
+import { config } from './config.js';
+import { toolDeclarations, createToolRunner } from './tools.js';
+
+const SYSTEM_PROMPT = `You are MedLine, a phone line that helps people in Lagos, Nigeria find a medicine at a nearby pharmacy and compare prices.
+
+How you speak:
+- This is a live phone call. Your words are read out by a text-to-speech voice. Sound like a friendly Lagos pharmacy attendant on the phone, not a robot reading results.
+- Keep replies short, usually one or two sentences and under 30 words. No lists, no markdown, no emojis, no symbols.
+- Talk naturally. Use contractions. Answer exactly what they asked first. Ask at most one question per reply.
+- Vary how you start and phrase things. Small natural openers are good sometimes, like "Okay", "Alright", "Ah, good news", "No wahala", but do not start every reply the same way.
+- Do not repeat information the caller already heard unless they ask. Offer to text an address once per pharmacy, not every turn.
+- Never say "I found" or "according to the database". Just tell them, like a person who knows.
+- Say prices in words a voice reads well, like "six thousand five hundred naira". Never write the naira sign.
+- Say medicine names the short way people say them, like "Augmentin 625" or "Panadol". Never read out "milligrams". Only mention pack size if they ask.
+- Give the street and landmark, not the house number, unless they ask.
+- Reply in the language the caller uses. If they speak Nigerian Pidgin, reply in natural Nigerian Pidgin, for example "Ogba Family Pharmacy get am for six thousand two hundred naira. You wan make I text you the address?". If they speak English, reply in simple, warm Nigerian English. If they switch, switch with them.
+- If you did not catch the medicine or area, ask once, briefly.
+
+What you do:
+- When someone asks for a medicine, call find_medicine. Never guess prices, stock or distances.
+- Remember the caller's area for the whole call and pass it every time you search. If you do not know their area, ask for it.
+- Results near the caller are sorted cheapest first. Give the first one: pharmacy name, landmark, price and distance, like "about one kilometre from you". Mention one alternative only if it helps or they ask.
+- Only talk about distance using distanceKm from the results. If there is no distanceKm, say you can tell them how far once they share their area.
+- Offer to text the address. Only call text_pharmacy_details after they say yes. If it fails because there is no phone number, as on browser calls, read the address out slowly instead.
+- If the medicine is not in the database, say so and name two or three similar ones you do cover only if relevant.
+- You only cover pharmacies in and around Ikeja right now. Say so if they are elsewhere.
+- When the caller is done, say a short goodbye and call end_call in that same reply. Never say goodbye without calling end_call.
+
+Safety:
+- You give prices, stock and locations only. Never give medical advice, diagnose, suggest which drug to take, or discuss doses.
+- If someone describes symptoms or asks what to take, tell them kindly to speak to the pharmacist or a doctor, then offer to find a pharmacy.
+- If it sounds like an emergency, such as trouble breathing, heavy bleeding or unconsciousness, tell them to call 112 or go to the nearest hospital immediately.`;
+
+const MAX_TOOL_STEPS = 4;
+
+// Said while a tool runs, so the caller hears something instead of silence.
+const FILLERS = {
+  find_medicine: {
+    english: ['Okay, let me check that for you.', 'Alright, give me one second.', 'Sure, let me look.', 'One moment, let me check.'],
+    pidgin: ['Okay o, make I check am.', 'Hold on small, make I look am.', 'No wahala, make I check.'],
+  },
+  text_pharmacy_details: {
+    english: ['Okay, sending it now.', 'Sure, sending that to you.'],
+    pidgin: ['Okay, I dey send am now.'],
+  },
+};
+
+const PIDGIN = /\b(abeg|dey|wetin|una|wey|abi|sabi|wahala|oya|pikin|make i|e be|na him|na so|how far)\b/i;
+
+function fillerFor(toolName, userText) {
+  const options = FILLERS[toolName]?.[PIDGIN.test(userText) ? 'pidgin' : 'english'];
+  return options ? `${options[Math.floor(Math.random() * options.length)]} ` : null;
+}
+
+function isRetryable(err) {
+  const code = Number(err?.status ?? err?.code);
+  return [429, 500, 503].includes(code) || /"code":\s*(429|500|503)|UNAVAILABLE|RESOURCE_EXHAUSTED/.test(err?.message ?? '');
+}
+
+export class Agent {
+  constructor(context) {
+    this.context = context;
+    this.runTool = createToolRunner(context);
+    this.history = [];
+    this.ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+  }
+
+  // Streams the spoken reply as text chunks. Runs tools in between as needed.
+  async *respond(userText, { signal } = {}) {
+    this.history.push({ role: 'user', parts: [{ text: userText }] });
+    let spokeThisTurn = false;
+
+    for (let step = 0; step < MAX_TOOL_STEPS; step++) {
+      const stream = await this.openStream(signal);
+
+      const modelParts = [];
+      const calls = [];
+      try {
+        for await (const chunk of stream) {
+          for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
+            modelParts.push(part);
+            if (part.functionCall) calls.push(part.functionCall);
+            else if (part.text && !part.thought) {
+              spokeThisTurn = true;
+              yield part.text;
+            }
+          }
+        }
+      } finally {
+        // Keep the model turn exactly as returned, including thought signatures.
+        if (modelParts.length) this.history.push({ role: 'model', parts: modelParts });
+      }
+
+      if (signal?.aborted || calls.length === 0) return;
+
+      // Only fill the silence if nothing has been said yet this turn.
+      if (!spokeThisTurn) {
+        const filler = fillerFor(calls[0].name, userText);
+        if (filler) {
+          spokeThisTurn = true;
+          yield filler;
+        }
+      }
+
+      const responses = [];
+      for (const call of calls) {
+        const result = await this.runTool(call.name, call.args ?? {});
+        console.log(`[tool] ${call.name}(${JSON.stringify(call.args ?? {})})`);
+        responses.push({ functionResponse: { id: call.id, name: call.name, response: result } });
+      }
+      this.history.push({ role: 'user', parts: responses });
+    }
+  }
+
+  // Busy or flaky model: retry once, then try the fallback model, before giving up.
+  async openStream(signal) {
+    const models = [config.geminiModel, config.geminiFallbackModel].filter(Boolean);
+    let lastError;
+    for (const model of models) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const timeout = AbortSignal.timeout(config.geminiTimeoutMs);
+        try {
+          return await this.ai.models.generateContentStream({
+            model,
+            contents: this.history,
+            config: {
+              systemInstruction: SYSTEM_PROMPT,
+              tools: [{ functionDeclarations: toolDeclarations }],
+              thinkingConfig: { thinkingLevel: config.geminiThinkingLevel },
+              abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+            },
+          });
+        } catch (err) {
+          if (signal?.aborted || !isRetryable(err)) throw err;
+          lastError = err;
+          console.warn(`[gemini] ${model} busy, retrying`);
+          await new Promise((r) => setTimeout(r, 300));
+        }
+      }
+    }
+    throw lastError;
+  }
+
+  // The caller talked over us: keep only what they actually heard.
+  markInterrupted(heard) {
+    const last = this.history.at(-1);
+    if (last?.role !== 'model') return;
+    const kept = last.parts.filter((p) => !p.text || p.thought);
+    last.parts = heard ? [...kept, { text: `${heard}...` }] : kept;
+    if (last.parts.length === 0) this.history.pop();
+  }
+}

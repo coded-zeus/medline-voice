@@ -1,0 +1,320 @@
+{
+  "_note": "Sample data for the demo. Pharmacy names, addresses, prices and coordinates are made up or approximate and do not describe real businesses.",
+  "areas": [
+    {
+      "name": "Allen Avenue",
+      "aliases": [
+        "allen",
+        "allen roundabout"
+      ],
+      "lat": 6.6018,
+      "lng": 3.3515
+    },
+    {
+      "name": "Opebi",
+      "aliases": [
+        "opebi road",
+        "opebi link bridge"
+      ],
+      "lat": 6.5948,
+      "lng": 3.3608
+    },
+    {
+      "name": "Alausa",
+      "aliases": [
+        "secretariat",
+        "obafemi awolowo way",
+        "ikeja city mall"
+      ],
+      "lat": 6.6157,
+      "lng": 3.3591
+    },
+    {
+      "name": "Ogba",
+      "aliases": [
+        "ijaiye",
+        "ogba market",
+        "ogba retail market"
+      ],
+      "lat": 6.6285,
+      "lng": 3.3405
+    },
+    {
+      "name": "Computer Village",
+      "aliases": [
+        "otigba",
+        "pepple street"
+      ],
+      "lat": 6.5958,
+      "lng": 3.3425
+    },
+    {
+      "name": "Maryland",
+      "aliases": [
+        "maryland mall",
+        "ikorodu road"
+      ],
+      "lat": 6.5715,
+      "lng": 3.3672
+    },
+    {
+      "name": "Toyin Street",
+      "aliases": [
+        "toyin"
+      ],
+      "lat": 6.599,
+      "lng": 3.3555
+    },
+    {
+      "name": "Oregun",
+      "aliases": [
+        "kudirat abiola way"
+      ],
+      "lat": 6.606,
+      "lng": 3.372
+    },
+    {
+      "name": "Agidingbi",
+      "aliases": [],
+      "lat": 6.6215,
+      "lng": 3.364
+    },
+    {
+      "name": "Ikeja GRA",
+      "aliases": [
+        "gra"
+      ],
+      "lat": 6.58,
+      "lng": 3.345
+    },
+    {
+      "name": "Ikeja",
+      "aliases": [
+        "ikeja under bridge",
+        "ikeja along"
+      ],
+      "lat": 6.6018,
+      "lng": 3.348
+    }
+  ],
+  "medicines": [
+    {
+      "id": "augmentin-625",
+      "name": "Augmentin 625mg",
+      "generic": "amoxicillin and clavulanic acid",
+      "aliases": [
+        "augmentin",
+        "co-amoxiclav",
+        "amoxiclav"
+      ],
+      "unit": "pack of 14 tablets"
+    },
+    {
+      "id": "amoxil-500",
+      "name": "Amoxil 500mg",
+      "generic": "amoxicillin",
+      "aliases": [
+        "amoxil",
+        "amoxicillin",
+        "amoxyl"
+      ],
+      "unit": "pack of 21 capsules"
+    },
+    {
+      "id": "panadol-500",
+      "name": "Panadol 500mg",
+      "generic": "paracetamol",
+      "aliases": [
+        "panadol",
+        "paracetamol",
+        "emzor paracetamol"
+      ],
+      "unit": "pack of 96 tablets"
+    },
+    {
+      "id": "coartem-20-120",
+      "name": "Coartem 20/120",
+      "generic": "artemether and lumefantrine",
+      "aliases": [
+        "coartem",
+        "artemether lumefantrine",
+        "malaria drug"
+      ],
+      "unit": "pack of 24 tablets"
+    },
+    {
+      "id": "lonart-ds",
+      "name": "Lonart DS",
+      "generic": "artemether and lumefantrine",
+      "aliases": [
+        "lonart",
+        "lonart ds"
+      ],
+      "unit": "pack of 6 tablets"
+    },
+    {
+      "id": "flagyl-400",
+      "name": "Flagyl 400mg",
+      "generic": "metronidazole",
+      "aliases": [
+        "flagyl",
+        "metronidazole"
+      ],
+      "unit": "pack of 21 tablets"
+    },
+    {
+      "id": "ventolin-inhaler",
+      "name": "Ventolin Inhaler",
+      "generic": "salbutamol",
+      "aliases": [
+        "ventolin",
+        "salbutamol",
+        "asthma inhaler",
+        "inhaler"
+      ],
+      "unit": "one 100mcg inhaler"
+    },
+    {
+      "id": "ciprotab-500",
+      "name": "Ciprotab 500mg",
+      "generic": "ciprofloxacin",
+      "aliases": [
+        "ciprotab",
+        "cipro",
+        "ciprofloxacin"
+      ],
+      "unit": "pack of 10 tablets"
+    },
+    {
+      "id": "amlodipine-5",
+      "name": "Amlodipine 5mg",
+      "generic": "amlodipine",
+      "aliases": [
+        "amlodipine",
+        "norvasc",
+        "blood pressure drug"
+      ],
+      "unit": "pack of 28 tablets"
+    },
+    {
+      "id": "glucophage-500",
+      "name": "Glucophage 500mg",
+      "generic": "metformin",
+      "aliases": [
+        "glucophage",
+        "metformin"
+      ],
+      "unit": "pack of 50 tablets"
+    }
+  ],
+  "pharmacies": [
+    {
+      "id": "allen-care",
+      "name": "Allen Care Pharmacy",
+      "area": "Allen Avenue",
+      "address": "24 Allen Avenue, Ikeja",
+      "landmark": "opposite the First Bank branch",
+      "hours": "8am to 10pm daily",
+      "stock": {
+        "augmentin-625": 6500,
+        "panadol-500": 2600,
+        "coartem-20-120": 7200,
+        "flagyl-400": 1800,
+        "ventolin-inhaler": 5800,
+        "glucophage-500": 4200
+      },
+      "lat": 6.6018,
+      "lng": 3.3515
+    },
+    {
+      "id": "opebi-health",
+      "name": "Opebi Health Pharmacy",
+      "area": "Opebi",
+      "address": "11 Opebi Road, Ikeja",
+      "landmark": "near the Opebi link bridge",
+      "hours": "8am to 9pm, closed Sundays",
+      "stock": {
+        "augmentin-625": 6900,
+        "amoxil-500": 3100,
+        "panadol-500": 2400,
+        "lonart-ds": 3500,
+        "ciprotab-500": 2900,
+        "amlodipine-5": 3800
+      },
+      "lat": 6.5948,
+      "lng": 3.3608
+    },
+    {
+      "id": "alausa-meds",
+      "name": "Alausa Meds",
+      "area": "Alausa",
+      "address": "3 Obafemi Awolowo Way, Alausa, Ikeja",
+      "landmark": "beside the secretariat bus stop",
+      "hours": "7am to 8pm, closed Sundays",
+      "stock": {
+        "augmentin-625": 7400,
+        "amoxil-500": 2900,
+        "coartem-20-120": 6800,
+        "lonart-ds": 3300,
+        "flagyl-400": 1600,
+        "amlodipine-5": 3500,
+        "glucophage-500": 3900
+      },
+      "lat": 6.6157,
+      "lng": 3.3591
+    },
+    {
+      "id": "ogba-family",
+      "name": "Ogba Family Pharmacy",
+      "area": "Ogba",
+      "address": "45 Ijaiye Road, Ogba",
+      "landmark": "close to Ogba Retail Market",
+      "hours": "8am to 10pm daily",
+      "stock": {
+        "augmentin-625": 6200,
+        "panadol-500": 2300,
+        "coartem-20-120": 7500,
+        "ventolin-inhaler": 5400,
+        "ciprotab-500": 3200,
+        "glucophage-500": 4400
+      },
+      "lat": 6.6285,
+      "lng": 3.3405
+    },
+    {
+      "id": "village-chemist",
+      "name": "Village Chemist",
+      "area": "Computer Village",
+      "address": "8 Pepple Street, Computer Village, Ikeja",
+      "landmark": "at the Otigba junction",
+      "hours": "9am to 7pm, closed Sundays",
+      "stock": {
+        "amoxil-500": 2700,
+        "panadol-500": 2200,
+        "lonart-ds": 3100,
+        "flagyl-400": 1500,
+        "ciprotab-500": 2800
+      },
+      "lat": 6.5958,
+      "lng": 3.3425
+    },
+    {
+      "id": "maryland-wellness",
+      "name": "Maryland Wellness Pharmacy",
+      "area": "Maryland",
+      "address": "2 Ikorodu Road, Maryland",
+      "landmark": "by the Maryland Mall bus stop",
+      "hours": "24 hours",
+      "stock": {
+        "augmentin-625": 7100,
+        "coartem-20-120": 7900,
+        "ventolin-inhaler": 6200,
+        "amlodipine-5": 4100,
+        "glucophage-500": 4600,
+        "panadol-500": 2700
+      },
+      "lat": 6.5715,
+      "lng": 3.3672
+    }
+  ]
+}

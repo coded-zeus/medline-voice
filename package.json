@@ -1,0 +1,20 @@
+{
+  "name": "medline-voice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phone line that finds medicine prices and stock at nearby pharmacies, built on Twilio Conversation Relay and Gemini.",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "chat": "node --env-file-if-exists=.env scripts/chat.js",
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "express": "^5.3.0",
+    "twilio": "^6.4.0",
+    "ws": "^8.23.1"
+  }
+}
