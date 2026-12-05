@@ -46,7 +46,7 @@ const FILLERS = {
   },
 };
 
-const PIDGIN = /\b(abeg|dey|wetin|una|wey|abi|sabi|wahala|oya|pikin|make i|e be|na him|na so|how far)\b/i;
+export const PIDGIN = /\b(abeg|dey|wetin|una|wey|abi|sabi|wahala|oya|pikin|make i|e be|na him|na so|how far)\b/i;
 
 function fillerFor(toolName, userText) {
   const options = FILLERS[toolName]?.[PIDGIN.test(userText) ? 'pidgin' : 'english'];
@@ -59,8 +59,10 @@ function isRetryable(err) {
 }
 
 export class Agent {
-  constructor(context) {
+  // extraInstruction: per-call context, such as what we remember about a returning caller.
+  constructor(context, extraInstruction = '') {
     this.context = context;
+    this.systemInstruction = SYSTEM_PROMPT + extraInstruction;
     this.runTool = createToolRunner(context);
     this.history = [];
     this.ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
@@ -125,7 +127,7 @@ export class Agent {
             model,
             contents: this.history,
             config: {
-              systemInstruction: SYSTEM_PROMPT,
+              systemInstruction: this.systemInstruction,
               tools: [{ functionDeclarations: toolDeclarations }],
               thinkingConfig: { thinkingLevel: config.geminiThinkingLevel },
               abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,

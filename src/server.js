@@ -5,6 +5,7 @@ import twilio from 'twilio';
 import { config } from './config.js';
 import { medicineHints } from './tools.js';
 import { CallSession } from './session.js';
+import { recall, greetingFor } from './memory.js';
 
 const escapeXml = (s) => String(s).replace(/[<>&"']/g, (c) =>
   ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
@@ -39,7 +40,8 @@ app.get('/token', (req, res) => {
 
   const { AccessToken } = twilio.jwt;
   const token = new AccessToken(twilioAccountSid, twilioApiKeySid, twilioApiKeySecret, {
-    identity: `web-${Math.random().toString(36).slice(2, 10)}`,
+    // The page keeps a random id in the browser so MedLine can remember a returning visitor.
+    identity: `web-${/^[a-z0-9]{8,32}$/.test(req.query.id ?? '') ? req.query.id : Math.random().toString(36).slice(2, 12)}`,
     ttl: 600,
   });
   token.addGrant(new AccessToken.VoiceGrant({ outgoingApplicationSid: twimlAppSid, incomingAllow: false }));
@@ -55,7 +57,7 @@ app.post('/voice', (req, res) => {
 
   const attrs = {
     url: `wss://${host}/ws`,
-    welcomeGreeting: config.welcomeGreeting,
+    welcomeGreeting: greetingFor(recall(req.body.From), config.welcomeGreeting),
     language: 'en-US',
     interruptible: 'any',
     hints: medicineHints.join(','),

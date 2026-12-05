@@ -1,5 +1,6 @@
-import { Agent } from './agent.js';
+import { Agent, PIDGIN } from './agent.js';
 import { config } from './config.js';
+import { recall, remember, memoryNote } from './memory.js';
 
 const FALLBACK = 'Sorry, I had a small problem on my side. Please say that again.';
 
@@ -7,9 +8,10 @@ const FALLBACK = 'Sorry, I had a small problem on my side. Please say that again
 export class CallSession {
   constructor(send) {
     this.send = send;
-    this.context = { callerNumber: null, smsSent: 0, endRequested: false };
+    this.context = { callerNumber: null, smsSent: 0, endRequested: false, searches: [], area: null, pidgin: false };
     this.agent = new Agent(this.context);
     this.current = null;
+    this.callerId = null;
   }
 
   handle(msg) {
@@ -19,11 +21,15 @@ export class CallSession {
         // Browser callers show up as "client:web-...", which cannot receive SMS.
         this.context.callerNumber = /^\+\d{8,15}$/.test(msg.from ?? '') ? msg.from : null;
         console.log(`[call ${msg.callSid}] from ${msg.from}`);
+        // Phone number, or "client:web-<id>" for browser callers who have called before.
+        this.callerId = msg.from ?? null;
+        this.agent = new Agent(this.context, memoryNote(recall(this.callerId)));
         this.limitTimer = setTimeout(() => this.timeUp(), config.maxCallSeconds * 1000);
         break;
       case 'prompt':
         if (msg.last === false) return;
         console.log(`[caller] ${msg.voicePrompt}`);
+        if (PIDGIN.test(msg.voicePrompt)) this.context.pidgin = true;
         this.reply(msg.voicePrompt);
         break;
       case 'interrupt':
@@ -81,5 +87,14 @@ export class CallSession {
   close() {
     this.current?.abort();
     clearTimeout(this.limitTimer);
+    try {
+      remember(this.callerId, {
+        area: this.context.area,
+        searches: [...this.context.searches].reverse(),
+        pidgin: this.context.pidgin,
+      });
+    } catch (err) {
+      console.error('[memory] could not save:', err.message);
+    }
   }
 }

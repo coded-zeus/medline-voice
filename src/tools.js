@@ -151,8 +151,22 @@ export const toolDeclarations = [
 export function createToolRunner(context) {
   return async function runTool(name, args) {
     switch (name) {
-      case 'find_medicine':
-        return findMedicine(args);
+      case 'find_medicine': {
+        const result = findMedicine(args);
+        // Kept for returning-caller memory.
+        if (result.callerArea) context.area = result.callerArea;
+        const top = result.found ? result.results[0] : null;
+        if (top && context.searches) {
+          context.searches = context.searches.filter((x) => x.medicine !== top.medicine);
+          context.searches.push({
+            medicine: top.medicine,
+            pharmacy: top.options[0]?.pharmacy,
+            priceNaira: top.options[0]?.priceNaira,
+            at: new Date().toISOString(),
+          });
+        }
+        return result;
+      }
 
       case 'text_pharmacy_details': {
         const body = pharmacySms(args.pharmacy_id, args.medicine);

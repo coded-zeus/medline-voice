@@ -66,6 +66,16 @@
     const status = document.getElementById('status');
     let call = null;
 
+    // Lets MedLine recognise you next time. Random, not linked to you.
+    let visitorId = null;
+    try {
+      visitorId = localStorage.getItem('medline-id');
+      if (!visitorId) {
+        visitorId = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem('medline-id', visitorId);
+      }
+    } catch { /* private mode: no memory between visits */ }
+
     const setIdle = (msg) => {
       call = null;
       btn.textContent = 'Call MedLine';
@@ -79,7 +89,7 @@
       btn.disabled = true;
       status.textContent = 'Connecting...';
       try {
-        const res = await fetch('/token');
+        const res = await fetch(visitorId ? `/token?id=${visitorId}` : '/token');
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not start the call.');
 
