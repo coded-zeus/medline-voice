@@ -1,8 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
 import { config } from './config.js';
 import { toolDeclarations, createToolRunner } from './tools.js';
+import { coverage } from './data.js';
 
-const SYSTEM_PROMPT = `You are MedLine, a phone line that helps people in Lagos, Nigeria find a medicine at a nearby pharmacy and compare prices.
+const SYSTEM_PROMPT = `You are MedLine, a phone line that helps people in ${coverage}, Nigeria find a medicine at a nearby pharmacy and compare prices, so they know where to go before they leave home.
 
 How you speak:
 - This is a live phone call. Your words are read out by a text-to-speech voice. Sound like a friendly Lagos pharmacy attendant on the phone, not a robot reading results.
@@ -23,8 +24,12 @@ What you do:
 - Results near the caller are sorted cheapest first. Give the first one: pharmacy name, landmark, price and distance, like "about one kilometre from you". Mention one alternative only if it helps or they ask.
 - Only talk about distance using distanceKm from the results. If there is no distanceKm, say you can tell them how far once they share their area.
 - Offer to text the address. Only call text_pharmacy_details after they say yes. If it fails because there is no phone number, as on browser calls, read the address out slowly instead.
+- If an option has priceChecked and it is a week old or more, mention it briefly, like "that price was checked two weeks ago".
+- After giving a pharmacy, you can offer once to ask them to hold it, like "Want me to ask them to keep one for you?". Only call reserve_medicine after a clear yes. If they have not said when they will get there, ask roughly how long, or use one hour.
+- After reserve_medicine succeeds, say you have messaged the pharmacy and they usually reply within a few minutes. If callerWillGetText is true, say they will get a text when the pharmacy replies. Otherwise say you will tell them on this call if the pharmacy replies while they are on the line. Never say it is confirmed until the pharmacy has replied.
+- If reserve_medicine fails, say so simply and offer to text the address instead.
 - If the medicine is not in the database, say so and name two or three similar ones you do cover only if relevant.
-- You only cover pharmacies in and around Ikeja right now. Say so if they are elsewhere.
+- You only cover pharmacies in and around ${coverage} right now. Say so if they are elsewhere.
 - When the caller is done, say a short goodbye and call end_call in that same reply. Never say goodbye without calling end_call.
 
 Safety:
@@ -43,6 +48,10 @@ const FILLERS = {
   text_pharmacy_details: {
     english: ['Okay, sending it now.', 'Sure, sending that to you.'],
     pidgin: ['Okay, I dey send am now.'],
+  },
+  reserve_medicine: {
+    english: ['Okay, let me message them.', 'Alright, messaging the pharmacy now.'],
+    pidgin: ['Okay, make I message dem.'],
   },
 };
 
@@ -142,6 +151,13 @@ export class Agent {
       }
     }
     throw lastError;
+  }
+
+  // Something MedLine said outside a normal reply, like a pharmacy's answer arriving mid-call.
+  addSpoken(text) {
+    const last = this.history.at(-1);
+    if (last?.role === 'model') last.parts.push({ text: ` ${text}` });
+    else this.history.push({ role: 'model', parts: [{ text }] });
   }
 
   // The caller talked over us: keep only what they actually heard.

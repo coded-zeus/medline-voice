@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MedLine Survey</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root {
+      --bg: #f6f7f4; --card: #ffffff; --text: #17201b; --muted: #5b6660;
+      --accent: #0f7b4f; --accent-text: #ffffff; --danger: #b3261e; --border: #dfe4df; --field: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #101512; --card: #171d19; --text: #e8eee9; --muted: #9aa69f;
+        --accent: #34b37a; --accent-text: #0b1a12; --danger: #f2867f; --border: #2a332d; --field: #101512;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 20px 16px 60px; }
+    main { max-width: 520px; margin: 0 auto; }
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    h2 { font-size: 17px; margin: 0 0 12px; }
+    .lead, .hint { color: var(--muted); }
+    .lead { margin: 0 0 20px; }
+    .hint { font-size: 13px; margin: 4px 0 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 4px; }
+    label:first-of-type { margin-top: 0; }
+    input[type=text], input[type=tel], textarea {
+      width: 100%; font: inherit; color: var(--text); background: var(--field);
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; margin: 14px 0 0; }
+    .check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+    button {
+      border: 0; border-radius: 12px; padding: 13px 16px; font: inherit; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: var(--accent-text);
+    }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--border); }
+    button.danger { background: transparent; color: var(--danger); border: 1px solid var(--border); }
+    button.wide { width: 100%; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > input { flex: 1; min-width: 0; }
+    .row > button { flex: none; white-space: nowrap; }
+    .med { display: grid; grid-template-columns: 1fr 112px; gap: 4px 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+    .med:first-of-type { border-top: 0; padding-top: 0; }
+    .med b { font-size: 15px; }
+    .med small { color: var(--muted); grid-column: 1; font-size: 12px; }
+    .med .price { grid-row: 1 / span 2; grid-column: 2; }
+    .med .out { grid-column: 1 / -1; margin: 0; font-weight: 400; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+    .med .out input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .saved { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+    .saved:first-child { border-top: 0; }
+    .saved div { min-width: 0; }
+    .saved b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .saved span { color: var(--muted); font-size: 13px; }
+    .saved .btns { display: flex; gap: 6px; flex: none; }
+    .saved button { padding: 8px 10px; font-size: 14px; }
+    #msg { min-height: 1.4em; margin: 10px 0 0; font-size: 14px; text-align: center; }
+    #msg.err { color: var(--danger); }
+    .actions { display: grid; gap: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>MedLine pharmacy survey</h1>
+  <p class="lead">One form per pharmacy. Your answers stay on this phone until you press "Send my answers".</p>
+
+  <form id="form" class="card" autocomplete="off" novalidate>
+    <h2 id="formTitle">New pharmacy</h2>
+    <label for="name">Pharmacy name *</label>
+    <input type="text" id="name" required>
+
+    <label for="area">Area *</label>
+    <input type="text" id="area" list="areaList" placeholder="e.g. Allen Avenue, Ogba" required>
+    <datalist id="areaList"></datalist>
+
+    <label for="address">Street address</label>
+    <input type="text" id="address" placeholder="e.g. 24 Allen Avenue">
+
+    <label for="landmark">Landmark</label>
+    <input type="text" id="landmark" placeholder="e.g. opposite First Bank">
+
+    <label for="phone">Pharmacy phone number</label>
+    <input type="tel" id="phone" placeholder="e.g. 0803 123 4567">
+
+    <label for="hours">Opening hours</label>
+    <input type="text" id="hours" placeholder="e.g. 8am to 10pm daily">
+
+    <label for="location">Location</label>
+    <div class="row">
+      <input type="text" id="location" placeholder="Paste a Google Maps link">
+      <button type="button" class="ghost" id="gps">Use my location</button>
+    </div>
+    <p class="hint">Standing at the pharmacy? Tap "Use my location". Otherwise paste its Google Maps link.</p>
+
+    <label class="check"><input type="checkbox" id="permission"> They agreed to be listed on MedLine *</label>
+    <label class="check"><input type="checkbox" id="reservations"> They're OK getting texts asking them to hold a medicine for a caller</label>
+
+    <h2 style="margin-top:22px">Prices</h2>
+    <p class="hint" style="margin:-6px 0 12px">Price for the pack size shown. Leave blank if you didn't ask.</p>
+    <div id="meds"></div>
+
+    <label for="notes" style="margin-top:18px">Notes</label>
+    <textarea id="notes" placeholder="Medicines people ask for that they often don't have. Would customers use MedLine?"></textarea>
+
+    <div class="actions">
+      <button type="submit" class="wide" id="save">Save pharmacy</button>
+      <button type="button" class="ghost wide" id="cancel" hidden>Cancel editing</button>
+    </div>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </form>
+
+  <section class="card">
+    <h2 id="savedTitle">Saved on this phone</h2>
+    <div id="saved"></div>
+    <div class="actions">
+      <button type="button" class="wide" id="export">Send my answers</button>
+    </div>
+    <p class="hint">Sends a file you can WhatsApp or email to yourself. Send it after every few pharmacies, so nothing is lost if this phone's browser is cleared.</p>
+  </section>
+</main>
+
+<script>
+  const KEY = 'medline-survey-v1';
+  const OPTIONS_KEY = 'medline-survey-options';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  // Storage can be blocked (private mode); the form still works for this visit.
+  const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+  const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+
+  let entries = read(KEY, []);
+  let options = read(OPTIONS_KEY, null);
+  let editingId = null;
+
+  function say(text, isError = false) {
+    $('msg').textContent = text;
+    $('msg').className = isError ? 'err' : '';
+  }
+
+  function drawMedicines() {
+    $('meds').innerHTML = options.medicines.map((m) => `
+      <div class="med" data-id="${esc(m.id)}">
+        <b>${esc(m.name)}</b>
+        <input class="price" type="text" inputmode="numeric" placeholder="₦" aria-label="${esc(m.name)} price in naira">
+        <small>${esc(m.unit)}</small>
+        <label class="out"><input type="checkbox"> Out of stock</label>
+      </div>`).join('');
+    $('areaList').innerHTML = options.areas.map((a) => `<option value="${esc(a)}">`).join('');
+  }
+
+  function drawSaved() {
+    $('savedTitle').textContent = `Saved on this phone (${entries.length})`;
+    $('saved').innerHTML = entries.length ? entries.map((e) => {
+      const priced = Object.keys(e.prices).length;
+      return `<div class="saved">
+        <div><b>${esc(e.name)}</b><span>${esc(e.area)} · ${priced} price${priced === 1 ? '' : 's'}${e.location ? '' : ' · no location'}${e.permission ? '' : ' · no permission'}</span></div>
+        <div class="btns"><button type="button" class="ghost" data-edit="${e.id}">Edit</button><button type="button" class="danger" data-del="${e.id}">Delete</button></div>
+      </div>`;
+    }).join('') : '<p class="hint" style="margin:0">Nothing saved yet.</p>';
+  }
+
+  function clearForm() {
+    $('form').reset();
+    editingId = null;
+    $('formTitle').textContent = 'New pharmacy';
+    $('save').textContent = 'Save pharmacy';
+    $('cancel').hidden = true;
+  }
+
+  function fill(e) {
+    for (const f of ['name', 'area', 'address', 'landmark', 'phone', 'hours', 'location', 'notes']) $(f).value = e[f] ?? '';
+    $('permission').checked = e.permission;
+    $('reservations').checked = e.reservations;
+    for (const row of document.querySelectorAll('.med')) {
+      const id = row.dataset.id;
+      row.querySelector('.price').value = e.prices[id] ?? '';
+      row.querySelector('.out input').checked = e.outOfStock.includes(id);
+    }
+    editingId = e.id;
+    $('formTitle').textContent = `Editing ${e.name}`;
+    $('save').textContent = 'Save changes';
+    $('cancel').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  $('form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const val = (id) => $(id).value.trim();
+    if (!val('name')) return say('Add the pharmacy name.', true);
+    if (!val('area')) return say('Add the area.', true);
+    if (!$('permission').checked) return say('Only save pharmacies that agreed to be listed.', true);
+
+    const prices = {};
+    const outOfStock = [];
+    for (const row of document.querySelectorAll('.med')) {
+      const id = row.dataset.id;
+      const raw = row.querySelector('.price').value.replace(/[^\d]/g, '');
+      if (row.querySelector('.out input').checked) outOfStock.push(id);
+      else if (raw) prices[id] = Number(raw);
+    }
+
+    const old = entries.find((e) => e.id === editingId);
+    const entry = {
+      id: editingId ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      name: val('name'), area: val('area'), address: val('address'), landmark: val('landmark'),
+      phone: val('phone'), hours: val('hours'), location: val('location'), notes: val('notes'),
+      permission: true, reservations: $('reservations').checked,
+      prices, outOfStock,
+      checkedOn: old?.checkedOn ?? new Date().toISOString(),
+    };
+    entries = old ? entries.map((e) => (e.id === entry.id ? entry : e)) : [...entries, entry];
+    const stored = write(KEY, entries);
+    drawSaved();
+    clearForm();
+    say(stored ? `Saved ${entry.name}.` : `Saved for now, but this browser can't keep it. Send your answers before closing.`, !stored);
+  });
+
+  $('cancel').addEventListener('click', () => { clearForm(); say(''); });
+
+  let pendingDelete = null;
+  $('saved').addEventListener('click', (ev) => {
+    const edit = ev.target.closest('[data-edit]');
+    const del = ev.target.closest('[data-del]');
+    if (edit) fill(entries.find((e) => e.id === edit.dataset.edit));
+    if (del) {
+      const id = del.dataset.del;
+      if (pendingDelete !== id) {
+        pendingDelete = id;
+        del.textContent = 'Tap again';
+        return;
+      }
+      entries = entries.filter((e) => e.id !== id);
+      write(KEY, entries);
+      pendingDelete = null;
+      if (editingId === id) clearForm();
+      drawSaved();
+    }
+  });
+
+  $('gps').addEventListener('click', () => {
+    if (!navigator.geolocation) return say('This phone can\'t share its location. Paste a Google Maps link instead.', true);
+    $('gps').disabled = true;
+    $('gps').textContent = 'Finding…';
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        $('location').value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+        say(`Location saved (accurate to about ${Math.round(pos.coords.accuracy)} m).`);
+        $('gps').disabled = false;
+        $('gps').textContent = 'Use my location';
+      },
+      () => {
+        say('Couldn\'t get your location. Check location is on, or paste a Google Maps link.', true);
+        $('gps').disabled = false;
+        $('gps').textContent = 'Use my location';
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  });
+
+  $('export').addEventListener('click', async () => {
+    if (!entries.length) return say('Nothing saved yet.', true);
+    const day = new Date().toISOString().slice(0, 10);
+    const file = new File([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), entries }, null, 2)],
+      `medline-survey-${day}.json`, { type: 'application/json' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'MedLine survey' });
+        return;
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+
+  async function start() {
+    try {
+      const res = await fetch('/survey/options.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      options = await res.json();
+      write(OPTIONS_KEY, options);
+    } catch {
+      if (!options) {
+        document.querySelector('main').innerHTML = '<h1>MedLine pharmacy survey</h1><p class="lead">Couldn\'t load the form. Check your connection and refresh.</p>';
+        return;
+      }
+    }
+    drawMedicines();
+    drawSaved();
+  }
+  start();
+</script>
+</body>
+</html>

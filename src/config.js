@@ -1,3 +1,10 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const here = (path) => fileURLToPath(new URL(path, import.meta.url));
+const firstExisting = (...files) => files.find((f) => f && existsSync(f)) ?? files.at(-1);
+const dataDir = process.env.DATA_DIR || here('../.data');
+
 export const config = {
   port: Number(process.env.PORT || 8080),
   // Public host Twilio reaches you on, without protocol, e.g. "abc123.ngrok-free.app".
@@ -38,6 +45,25 @@ export const config = {
 
   maxSmsPerCall: 2,
 
-  // Where returning-caller memory is kept. Not committed to git.
-  memoryFile: process.env.MEMORY_FILE || new URL('../.data/callers.json', import.meta.url).pathname,
+  // Pharmacies and prices. Uses the real survey data once scripts/import-survey.js has made it.
+  dataFile: process.env.DATA_FILE || firstExisting(here('../data/pharmacies.json'), here('../data/sample-pharmacies.json')),
+  // Pharmacy phone numbers, kept out of git. On Render, upload as a Secret File.
+  phonesFile: process.env.PHARMACY_PHONES_FILE || firstExisting('/etc/secrets/pharmacy-phones.json', here('../data/pharmacy-phones.json')),
+
+  // Files the server writes. Not committed to git. On Render's free plan they reset on each deploy.
+  memoryFile: process.env.MEMORY_FILE || `${dataDir}/callers.json`,
+  updatesFile: `${dataDir}/price-updates.json`,
+  reservationsFile: `${dataDir}/reservations.json`,
+
+  // Reservations: MedLine texts the pharmacy, the pharmacy replies YES or NO.
+  // For demos and testing, send every pharmacy text to this number instead of the real pharmacy.
+  // Texts from this number also act as the pharmacy DEMO_PHARMACY_ID (for PRICE and OUT updates).
+  demoPharmacyPhone: process.env.DEMO_PHARMACY_PHONE,
+  demoPharmacyId: process.env.DEMO_PHARMACY_ID,
+  // "sms" or "whatsapp". WhatsApp needs TWILIO_WHATSAPP_FROM, e.g. the sandbox number +14155238886.
+  pharmacyChannel: process.env.PHARMACY_CHANNEL || 'sms',
+  twilioWhatsAppFrom: process.env.TWILIO_WHATSAPP_FROM,
+  // Tell the caller if the pharmacy has not answered by then.
+  reservationReplyMinutes: Number(process.env.RESERVATION_REPLY_MINUTES || 15),
+  maxReservationsPerCallerPerDay: 3,
 };

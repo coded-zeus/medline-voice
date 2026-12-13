@@ -1,6 +1,7 @@
 import { Agent, PIDGIN } from './agent.js';
 import { config } from './config.js';
 import { recall, remember, memoryNote } from './memory.js';
+import { spokenUpdate, forgetLiveCall } from './reservations.js';
 
 const FALLBACK = 'Sorry, I had a small problem on my side. Please say that again.';
 
@@ -12,6 +13,19 @@ export class CallSession {
     this.agent = new Agent(this.context);
     this.current = null;
     this.callerId = null;
+    this.closed = false;
+    this.waitingAnnouncements = [];
+    // The pharmacy answered a reservation while the caller is still on the line.
+    this.context.onReservationUpdate = (r) => this.announce(spokenUpdate(r, this.context.pidgin));
+  }
+
+  // Say something the caller did not ask for, without talking over MedLine's own reply.
+  announce(text) {
+    if (this.closed) return;
+    if (this.current && !this.current.signal.aborted) return this.waitingAnnouncements.push(text);
+    this.send({ type: 'text', token: text, last: true });
+    this.agent.addSpoken(text);
+    console.log(`[medline] ${text}`);
   }
 
   handle(msg) {
@@ -69,6 +83,8 @@ export class CallSession {
 
     this.send({ type: 'text', token: '', last: true });
     console.log(`[medline] ${spoken}`);
+    if (this.current === controller) this.current = null;
+    for (const text of this.waitingAnnouncements.splice(0)) this.announce(text);
 
     if (this.context.endRequested) {
       // Give the goodbye time to play before hanging up.
@@ -85,6 +101,8 @@ export class CallSession {
   }
 
   close() {
+    this.closed = true;
+    forgetLiveCall(this.context.onReservationUpdate);
     this.current?.abort();
     clearTimeout(this.limitTimer);
     try {

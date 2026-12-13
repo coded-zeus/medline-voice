@@ -3,3 +3,6 @@ node_modules/
 .DS_Store
 voice-samples/
 .data/
+
+# Pharmacy phone numbers never go to git. On Render, add this file as a Secret File.
+data/pharmacy-phones.json

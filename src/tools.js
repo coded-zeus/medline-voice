@@ -1,29 +1,15 @@
-import { readFileSync } from 'node:fs';
-import twilio from 'twilio';
 import { Type } from '@google/genai';
 import { config } from './config.js';
-
-const data = JSON.parse(readFileSync(new URL('../data/pharmacies.json', import.meta.url), 'utf8'));
-
-const normalize = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+import { medicines, areas, pharmacies, coverage, normalize, matchMedicines, stockOf, ageInWords } from './data.js';
+import { createReservation } from './reservations.js';
+import { sendText, canText } from './messaging.js';
 
 // Words to help speech recognition catch drug and place names.
 export const medicineHints = [...new Map(
-  data.medicines.flatMap((m) => [m.name.split(' ')[0], ...m.aliases])
-    .concat(data.pharmacies.map((p) => p.area))
+  medicines.flatMap((m) => [m.name.split(' ')[0], ...m.aliases])
+    .concat(pharmacies.map((p) => p.area))
     .map((w) => [w.toLowerCase(), w]),
 ).values()];
-
-function matchMedicines(query) {
-  const q = normalize(query);
-  if (!q) return [];
-  return data.medicines.filter((m) =>
-    [m.name, m.generic, ...m.aliases].some((n) => {
-      const x = normalize(n);
-      return x.includes(q) || q.includes(x);
-    }),
-  );
-}
 
 // Pharmacies this close to the caller count as "near"; the cheapest of those comes first.
 export const NEAR_KM = 2.5;
@@ -40,7 +26,7 @@ function distanceKm(a, b) {
 function resolveArea(area) {
   const a = normalize(area);
   if (!a) return null;
-  return data.areas.find((x) =>
+  return areas.find((x) =>
     [x.name, ...x.aliases].some((n) => {
       const k = normalize(n);
       return a.includes(k) || k.includes(a);
@@ -54,26 +40,28 @@ export function findMedicine({ medicine, area }) {
     return {
       found: false,
       message: `No medicine matching "${medicine}" in the database.`,
-      medicinesWeCover: data.medicines.map((m) => m.name),
+      medicinesWeCover: medicines.map((m) => m.name),
     };
   }
 
   const place = resolveArea(area);
   let note;
-  if (area && !place) note = `"${area}" is not an area we know. Ask which part of Ikeja they are in. Distances are not available.`;
-  if (!area) note = 'Caller area unknown, so these are the cheapest in Ikeja. Ask their area to find the nearest. Distances are not available.';
+  if (area && !place) note = `"${area}" is not an area we know. Ask which part of ${coverage} they are in. Distances are not available.`;
+  if (!area) note = `Caller area unknown, so these are the cheapest in ${coverage}. Ask their area to find the nearest. Distances are not available.`;
 
   const results = meds.map((m) => {
-    let options = data.pharmacies
-      .filter((p) => p.stock[m.id] != null)
-      .map((p) => ({
+    let options = pharmacies
+      .map((p) => [p, stockOf(p)[m.id]])
+      .filter(([, item]) => item)
+      .map(([p, item]) => ({
         pharmacyId: p.id,
         pharmacy: p.name,
         area: p.area,
         address: p.address,
         landmark: p.landmark,
         hours: p.hours,
-        priceNaira: p.stock[m.id],
+        priceNaira: item.price,
+        ...(item.checkedAt && { priceChecked: ageInWords(item.checkedAt) }),
         ...(place && { distanceKm: Math.round(distanceKm(place, p) * 10) / 10 }),
       }));
 
@@ -89,30 +77,26 @@ export function findMedicine({ medicine, area }) {
       options.sort((a, b) => a.priceNaira - b.priceNaira);
     }
 
+    if (!options.length) note = `No pharmacy we cover has ${m.name} in stock right now.`;
     return { medicine: m.name, unit: m.unit, options: options.slice(0, 3) };
   });
 
   return {
     found: true,
     callerArea: place?.name,
-    coverage: 'Pharmacies in and around Ikeja, Lagos only. Distances are straight-line estimates.',
+    coverage: `Pharmacies in and around ${coverage} only. Distances are straight-line estimates.`,
     note,
     results,
   };
 }
 
 function pharmacySms(pharmacyId, medicine) {
-  const p = data.pharmacies.find((x) => x.id === pharmacyId);
+  const p = pharmacies.find((x) => x.id === pharmacyId);
   if (!p) return null;
-  const [m] = matchMedicines(medicine).filter((x) => p.stock[x.id] != null);
-  const price = m ? `\n${m.name}: N${p.stock[m.id].toLocaleString('en-NG')} (${m.unit})` : '';
+  const stock = stockOf(p);
+  const [m] = matchMedicines(medicine).filter((x) => stock[x.id]);
+  const price = m ? `\n${m.name}: N${stock[m.id].price.toLocaleString('en-NG')} (${m.unit})` : '';
   return `MedLine: ${p.name}\n${p.address}, ${p.landmark}\nOpen ${p.hours}${price}`;
-}
-
-let smsClient;
-async function sendSms(to, body) {
-  smsClient ??= twilio(config.twilioAccountSid, config.twilioAuthToken);
-  await smsClient.messages.create({ from: config.twilioPhoneNumber, to, body });
 }
 
 export const toolDeclarations = [
@@ -141,13 +125,27 @@ export const toolDeclarations = [
     },
   },
   {
+    name: 'reserve_medicine',
+    description: 'Text the pharmacy asking them to hold the medicine for the caller. The pharmacy replies by text, usually within minutes. Only use after the caller clearly says yes to reserving.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        pharmacy_id: { type: Type.STRING, description: 'pharmacyId from find_medicine results.' },
+        medicine: { type: Type.STRING, description: 'The medicine to hold.' },
+        quantity: { type: Type.NUMBER, description: 'How many packs. Default 1.' },
+        arriving_in_minutes: { type: Type.NUMBER, description: 'Roughly when the caller will get there, in minutes. Default 60.' },
+      },
+      required: ['pharmacy_id', 'medicine'],
+    },
+  },
+  {
     name: 'end_call',
     description: 'Hang up. Use only after the caller is done and you have said goodbye.',
     parameters: { type: Type.OBJECT, properties: {} },
   },
 ];
 
-// context: { callerNumber, smsSent, endRequested } — one per call.
+// context: { callerNumber, smsSent, endRequested, reserved, onReservationUpdate } — one per call.
 export function createToolRunner(context) {
   return async function runTool(name, args) {
     switch (name) {
@@ -177,17 +175,29 @@ export function createToolRunner(context) {
           return { sent: true, simulated: true };
         }
         if (!context.callerNumber) return { sent: false, reason: 'No phone number for this caller (browser call).' };
-        if (!config.twilioAccountSid || !config.twilioAuthToken || !config.twilioPhoneNumber) {
-          return { sent: false, reason: 'Texting is not set up on this server.' };
-        }
+        if (!canText()) return { sent: false, reason: 'Texting is not set up on this server.' };
         try {
-          await sendSms(context.callerNumber, body);
+          await sendText(context.callerNumber, body);
           context.smsSent += 1;
           return { sent: true };
         } catch (err) {
           console.error('SMS failed:', err.message);
           return { sent: false, reason: 'The text could not be sent.' };
         }
+      }
+
+      case 'reserve_medicine': {
+        if (context.reserved) return { ok: false, reason: 'Only one reservation per call.' };
+        const result = await createReservation({
+          pharmacyId: args.pharmacy_id,
+          medicine: args.medicine,
+          quantity: args.quantity,
+          arrivingInMinutes: args.arriving_in_minutes,
+          callerNumber: context.callerNumber,
+          onUpdate: context.onReservationUpdate,
+        });
+        if (result.ok) context.reserved = true;
+        return result;
       }
 
       case 'end_call':

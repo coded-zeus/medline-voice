@@ -1,10 +1,10 @@
 # MedLine
 
-A phone line anyone in Lagos can call, from any phone and without data, to find which nearby pharmacy has a medicine in stock and what it costs. The agent answers in plain Nigerian English, reads out the cheapest options, and can text the caller the address.
+A phone line anyone in Lagos can call, from any phone and without data, to find which nearby pharmacy has a medicine in stock and what it costs. The agent answers in plain Nigerian English or Pidgin, reads out the cheapest options, texts the caller the address, and can ask the pharmacy to hold the medicine for them. Pharmacies keep their prices up to date by text.
 
 Built for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (Track 1: The Voice AI Agent).
 
-> The pharmacy names, addresses and prices in `data/pharmacies.json` are sample data for the demo. They do not describe real businesses.
+> Until you import a survey, MedLine uses `data/sample-pharmacies.json`: sample data that does not describe real businesses. Real survey data goes in `data/pharmacies.json` (see [Pharmacy survey](#pharmacy-survey)).
 
 ## How it works
 
@@ -17,13 +17,21 @@ Caller ──phone──▶ Twilio number ──POST /voice──▶ this server
                              CallSession ──▶ Gemini (function calling)
                                                  ├─ find_medicine        → pharmacy data
                                                  ├─ text_pharmacy_details → Twilio SMS to the caller
+                                                 ├─ reserve_medicine     → SMS to the pharmacy: "Reply YES 4821"
                                                  └─ end_call             → hang up
+
+Pharmacy ──SMS──▶ Twilio number ──POST /sms──▶ YES/NO answers a reservation (caller is told by SMS,
+                                              and on the call if still on the line)
+                                              PRICE AUGMENTIN 6500 / OUT FLAGYL update the data
 ```
 
 - `src/server.js` serves the TwiML and the WebSocket, and checks Twilio's request signatures.
 - `src/session.js` handles one call: streams the reply token by token and stops when the caller interrupts.
 - `src/agent.js` holds the conversation and the Gemini tool-calling loop.
 - `src/tools.js` searches the pharmacy data and sends SMS. The SMS text is built on the server, never by the model, and only goes to the caller's own number.
+- `src/reservations.js` texts the pharmacy, matches its YES or NO by a 4-digit code, and tells the caller. One reservation per call and three per caller a day, and browser callers can't text real pharmacies.
+- `src/inbound.js` handles texts from pharmacies. Only registered pharmacy numbers can change prices; anyone else gets no reply.
+- `src/data.js` loads the medicines, pharmacies and price updates.
 - `src/memory.js` remembers returning callers: their area and last few searches. Callers are stored under a hash, never their phone number.
 
 The agent only gives prices, stock and locations. It never gives medical advice, and points emergencies to 112.
@@ -54,14 +62,34 @@ Calls end after `MAX_CALL_SECONDS` (default 5 minutes), and each connection can 
 
 Run the tests with `npm test`.
 
+### Reservations and price updates by text
+
+1. In the Twilio Console, open your phone number and set **A message comes in** to Webhook, `https://<PUBLIC_HOST>/sms`, HTTP POST.
+2. For demos, put your own number in `DEMO_PHARMACY_PHONE`. Every "please hold this" text then goes to you, not a real pharmacy, and texts you send act as the pharmacy `DEMO_PHARMACY_ID`.
+3. Reply `YES 1234` or `NO 1234` to a request. Text `PRICE AUGMENTIN 6500` or `OUT FLAGYL` to update the data. In `npm run chat`, type `sms YES 1234` to play the pharmacy.
+
+Without `DEMO_PHARMACY_PHONE`, requests go to the pharmacy's own number from `data/pharmacy-phones.json`, and only callers on a real phone can make them.
+
+Pharmacies in Nigeria may prefer WhatsApp, since replying to a US number by SMS costs them international rates. Set `PHARMACY_CHANNEL=whatsapp` and `TWILIO_WHATSAPP_FROM`, and point the WhatsApp sender's incoming webhook at `/sms` too. Callers always get SMS.
+
+## Pharmacy survey
+
+1. Open `https://<PUBLIC_HOST>/survey` on your phone. Fill in one form per pharmacy; answers stay on the phone.
+2. Press **Send my answers** and send the file to yourself.
+3. `npm run import-survey -- ~/Downloads/medline-survey-2026-12-14.json` (several files are fine). Add `--coverage "Yaba, Lagos"` if you surveyed somewhere other than Ikeja.
+4. It writes `data/pharmacies.json` and prints the price gap for each medicine. Phone numbers go to `data/pharmacy-phones.json`, which is never committed.
+5. Restart MedLine. On Render, commit `data/pharmacies.json` and add `pharmacy-phones.json` as a Secret File.
+
 ## Deploy on Render (free)
 
 1. On [Render](https://render.com), choose **New**, then **Blueprint**, and pick this repo. It reads `render.yaml`.
 2. Fill in the secret settings it asks for (Gemini key, Twilio details, voice ID).
-3. Point your Twilio number and TwiML App at `https://<your-app>.onrender.com/voice`.
+3. Point your Twilio number and TwiML App at `https://<your-app>.onrender.com/voice`, and the number's messaging webhook at `https://<your-app>.onrender.com/sms`.
 4. Free Render services sleep after 15 minutes without traffic, which would make the first call slow. Add a free monitor at [UptimeRobot](https://uptimerobot.com) that opens `https://<your-app>.onrender.com/health` every 5 minutes to keep it awake.
 
-Caller memory lives in a file, and free Render services lose files when they restart or redeploy, so memory resets then.
+Caller memory, texted price updates and reservations live in files, and free Render services lose files when they restart or redeploy, so they reset then.
+
+To keep pharmacy phone numbers out of git, add `pharmacy-phones.json` under **Environment > Secret Files** in Render. MedLine reads it from `/etc/secrets/`.
 
 ## License
 

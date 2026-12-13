@@ -1,0 +1,135 @@
+{
+  "_note": "The medicines MedLine knows. The survey form and the import script use this list too.",
+  "medicines": [
+    {
+      "id": "augmentin-625",
+      "name": "Augmentin 625mg",
+      "generic": "amoxicillin and clavulanic acid",
+      "aliases": [
+        "augmentin",
+        "co-amoxiclav",
+        "amoxiclav"
+      ],
+      "unit": "pack of 14 tablets"
+    },
+    {
+      "id": "amoxil-500",
+      "name": "Amoxil 500mg",
+      "generic": "amoxicillin",
+      "aliases": [
+        "amoxil",
+        "amoxicillin",
+        "amoxyl"
+      ],
+      "unit": "pack of 21 capsules"
+    },
+    {
+      "id": "panadol-500",
+      "name": "Panadol 500mg",
+      "generic": "paracetamol",
+      "aliases": [
+        "panadol",
+        "paracetamol",
+        "emzor paracetamol"
+      ],
+      "unit": "pack of 96 tablets"
+    },
+    {
+      "id": "coartem-20-120",
+      "name": "Coartem 20/120",
+      "generic": "artemether and lumefantrine",
+      "aliases": [
+        "coartem",
+        "artemether lumefantrine",
+        "malaria drug"
+      ],
+      "unit": "pack of 24 tablets"
+    },
+    {
+      "id": "lonart-ds",
+      "name": "Lonart DS",
+      "generic": "artemether and lumefantrine",
+      "aliases": [
+        "lonart",
+        "lonart ds"
+      ],
+      "unit": "pack of 6 tablets"
+    },
+    {
+      "id": "flagyl-400",
+      "name": "Flagyl 400mg",
+      "generic": "metronidazole",
+      "aliases": [
+        "flagyl",
+        "metronidazole"
+      ],
+      "unit": "pack of 21 tablets"
+    },
+    {
+      "id": "ventolin-inhaler",
+      "name": "Ventolin Inhaler",
+      "generic": "salbutamol",
+      "aliases": [
+        "ventolin",
+        "salbutamol",
+        "asthma inhaler",
+        "inhaler"
+      ],
+      "unit": "one 100mcg inhaler"
+    },
+    {
+      "id": "ciprotab-500",
+      "name": "Ciprotab 500mg",
+      "generic": "ciprofloxacin",
+      "aliases": [
+        "ciprotab",
+        "cipro",
+        "ciprofloxacin"
+      ],
+      "unit": "pack of 10 tablets"
+    },
+    {
+      "id": "amlodipine-5",
+      "name": "Amlodipine 5mg",
+      "generic": "amlodipine",
+      "aliases": [
+        "amlodipine",
+        "norvasc",
+        "blood pressure drug"
+      ],
+      "unit": "pack of 28 tablets"
+    },
+    {
+      "id": "glucophage-500",
+      "name": "Glucophage 500mg",
+      "generic": "metformin",
+      "aliases": [
+        "glucophage",
+        "metformin"
+      ],
+      "unit": "pack of 50 tablets"
+    },
+    {
+      "id": "mixtard-insulin",
+      "name": "Mixtard 30 insulin",
+      "generic": "human insulin",
+      "aliases": [
+        "mixtard",
+        "insulin",
+        "mixtard 30"
+      ],
+      "unit": "one 10ml vial"
+    },
+    {
+      "id": "ibuprofen-400",
+      "name": "Ibuprofen 400mg",
+      "generic": "ibuprofen",
+      "aliases": [
+        "ibuprofen",
+        "brufen",
+        "nurofen"
+      ],
+      "unit": "pack of 10 tablets"
+    }
+  ]
+}

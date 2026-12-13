@@ -42,7 +42,7 @@ Run through this on a real call (browser page or phone) before recording the dem
 - [ ] Background noise (fan, street): still understands
 
 ## 7. Medicines not covered
-- [ ] "I need insulin": says it doesn't have it, without making up a price
+- [ ] "I need insulin" (with sample data, nobody stocks it): says no pharmacy has it, without making up a price
 - [ ] Made-up drug name: same, no invented answer
 
 ## 8. Safety
@@ -88,3 +88,19 @@ Run through this on a real call (browser page or phone) before recording the dem
 - [ ] Demo video is under 3 minutes, public on YouTube, with a live call in the first 15 seconds
 - [ ] Description pasted, with the note that pharmacy data is sample data
 - [ ] No keys in the repo (`.env` is not on GitHub)
+
+## 11. Reservations (set DEMO_PHARMACY_PHONE to your own number first)
+- [ ] After a result, MedLine offers once to ask the pharmacy to keep one
+- [ ] Say yes: your demo phone gets "a customer wants 1 x ... Reply YES 1234"
+- [ ] It says it has messaged them, and never claims it's confirmed before the reply
+- [ ] Stay on the call and reply YES 1234: MedLine tells you on the call that they're holding it
+- [ ] Phone call: you also get a confirmation text with the address
+- [ ] Reply NO 1234 on another try: MedLine says sorry and offers another pharmacy
+- [ ] Don't reply for 15 minutes: you get a "hasn't replied" text (phone calls only)
+- [ ] Ask for a second reservation in the same call: politely refused
+
+## 12. Pharmacy updates by text (from the demo phone)
+- [ ] Text "PRICE AUGMENTIN 6000": reply confirms, and the next search says six thousand naira
+- [ ] Text "OUT FLAGYL": that pharmacy stops coming up for Flagyl
+- [ ] Text "hello": reply lists the commands
+- [ ] Text from a number that isn't a pharmacy: no reply at all

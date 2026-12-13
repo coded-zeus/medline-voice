@@ -8,7 +8,8 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "chat": "node --env-file-if-exists=.env scripts/chat.js",
-    "test": "node --test"
+    "test": "DATA_FILE=data/sample-pharmacies.json PHARMACY_PHONES_FILE=test/pharmacy-phones.json DATA_DIR=${TMPDIR:-/tmp}/medline-test-$$ node --test",
+    "import-survey": "node scripts/import-survey.js"
   },
   "license": "MIT",
   "dependencies": {

@@ -6,6 +6,8 @@ import { config } from './config.js';
 import { medicineHints } from './tools.js';
 import { CallSession } from './session.js';
 import { recall, greetingFor } from './memory.js';
+import { handleInboundText } from './inbound.js';
+import { medicines, areas } from './data.js';
 
 const escapeXml = (s) => String(s).replace(/[<>&"']/g, (c) =>
   ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
@@ -70,6 +72,34 @@ app.post('/voice', (req, res) => {
     `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><ConversationRelay ${attrString} /></Connect></Response>`,
   );
 });
+
+// Texts to the MedLine number: pharmacies answering reservations and updating prices.
+// Point the number's "A message comes in" webhook here (and the WhatsApp sender's, if used).
+app.post('/sms', async (req, res) => {
+  const host = config.publicHost ?? req.headers.host;
+  if (!isFromTwilio(req.get('X-Twilio-Signature'), [`https://${host}${req.originalUrl}`], req.body)) {
+    return res.status(403).send('Forbidden');
+  }
+  let reply = null;
+  try {
+    reply = await handleInboundText(req.body.From, req.body.Body);
+  } catch (err) {
+    console.error('[sms] failed:', err.message);
+  }
+  console.log(`[sms] from ...${String(req.body.From).slice(-4)}: ${req.body.Body}`);
+  res.type('text/xml').send(
+    `<?xml version="1.0" encoding="UTF-8"?><Response>${reply ? `<Message>${escapeXml(reply)}</Message>` : ''}</Response>`,
+  );
+});
+
+// The pharmacy survey form (public/survey.html) gets its medicine and area lists here.
+app.get('/survey/options.json', (_req, res) => {
+  res.json({
+    medicines: medicines.map(({ id, name, unit }) => ({ id, name, unit })),
+    areas: areas.map((a) => a.name),
+  });
+});
+app.get('/survey', (_req, res) => res.redirect('/survey.html'));
 
 const server = createServer(app);
 const wss = new WebSocketServer({ noServer: true });

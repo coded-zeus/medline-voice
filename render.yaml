@@ -32,3 +32,7 @@ services:
         value: ElevenLabs
       - key: TTS_VOICE
         sync: false
+      - key: DEMO_PHARMACY_PHONE
+        sync: false
+      - key: DEMO_PHARMACY_ID
+        value: allen-care
