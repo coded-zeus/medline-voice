@@ -24,7 +24,7 @@ It never gives medical advice. Symptoms get a kind referral to a pharmacist or d
 **Who it's for:** anyone in Lagos looking for a medicine, especially scarce, expensive or urgent ones like insulin, blood-pressure and malaria drugs, and especially people without smartphones or data.
 
 **How it uses Twilio**
-- **Conversation Relay** runs the voice: speech recognition tuned for Nigerian English for callers in Nigeria (and US English for callers abroad), medicine and place-name hints, an ElevenLabs voice, and interruptions.
+- **Conversation Relay** runs the voice: Deepgram speech recognition with medicine and Lagos place-name hints, a Pidgin-friendly greeting for callers in Nigeria and plain English for callers abroad, an ElevenLabs voice, and interruptions.
 - Our Node.js server streams Gemini's reply token by token. In our tests the server started replying in under a second (median), before speech-to-text and voice time. When the caller interrupts, MedLine stops and keeps only what the caller actually heard.
 - **Gemini function calling** drives the tools: search pharmacies by medicine, location and opening hours; text the caller; reserve with the pharmacy; end the call (only when the caller actually says goodbye).
 - **Twilio Programmable Messaging** carries the two-way pharmacy loop: reservation requests and YES/NO answers matched by a 4-digit code, and price updates by text. Only registered pharmacy numbers can change prices.

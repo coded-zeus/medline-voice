@@ -63,7 +63,7 @@ While you talk, the page shows live captions (with how fast MedLine replied), th
 
 ### Callers in Nigeria and abroad
 
-Callers in Nigeria (+234 numbers, or the web page's "Nigeria" switch, which defaults from the browser's time zone) hear that Pidgin is welcome, and their speech is recognised as Nigerian English (`STT_NIGERIA`, default `Google:en-NG`). Everyone else gets plain English, a hint to say "Allen Avenue", and US English recognition (`STT_ABROAD`, default `Deepgram:en-US`). If a setting causes trouble, change it in `.env`, for example `STT_NIGERIA=Deepgram:en-US`.
+Callers in Nigeria (+234 numbers, or the web page's "Nigeria" switch, which defaults from the browser's time zone) hear that Pidgin is welcome. Everyone else gets plain English, a hint to say "Allen Avenue", and no Pidgin. Speech recognition can be set per region with `STT_NIGERIA` and `STT_ABROAD` (both default to `Deepgram:en-US`, with medicine and Lagos place-name hints). Twilio's default Google model rejects `en-NG`, so don't use `Google:en-NG`.
 
 Calls end after `MAX_CALL_SECONDS` (default 5 minutes), and each connection can start at most `MAX_BROWSER_CALLS_PER_HOUR` calls (default 6), so a public demo cannot drain your credit. Browser callers have no phone number, so MedLine reads the address out instead of texting it.
 

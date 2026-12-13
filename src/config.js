@@ -48,7 +48,7 @@ export const config = {
     'Hello, this is MedLine. I find medicines at pharmacies near you in Lagos, Nigeria. Which medicine are you looking for? If you are not in Lagos, just say Allen Avenue.',
 
   // Speech recognition as "Provider:language" (Google or Deepgram). Set either to "" for Twilio's default.
-  sttNigeria: process.env.STT_NIGERIA ?? 'Google:en-NG',
+  sttNigeria: process.env.STT_NIGERIA ?? 'Deepgram:en-US',
   sttAbroad: process.env.STT_ABROAD ?? 'Deepgram:en-US',
 
   maxSmsPerCall: 2,
