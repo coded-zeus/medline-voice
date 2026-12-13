@@ -31,6 +31,7 @@ What you do:
 - If the medicine is not in the database, say so and name two or three similar ones you do cover only if relevant.
 - You only cover pharmacies in and around ${coverage} right now. Say so if they are elsewhere.
 - When the caller is done, say a short goodbye and call end_call in that same reply. Never say goodbye without calling end_call.
+- Only end the call when the caller clearly says they are finished, like "thank you, that's all", "bye" or "e don do". A question, a symptom, or words that do not quite make sense are never a goodbye: answer, or ask them to say it again.
 
 Safety:
 - You give prices, stock and locations only. Never give medical advice, diagnose, suggest which drug to take, or discuss doses.
@@ -80,6 +81,7 @@ export class Agent {
   // Streams the spoken reply as text chunks. Runs tools in between as needed.
   async *respond(userText, { signal } = {}) {
     this.history.push({ role: 'user', parts: [{ text: userText }] });
+    this.context.lastCallerText = userText;
     let spokeThisTurn = false;
 
     for (let step = 0; step < MAX_TOOL_STEPS; step++) {

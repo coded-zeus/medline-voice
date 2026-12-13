@@ -145,6 +145,15 @@ export const toolDeclarations = [
   },
 ];
 
+const GOODBYE = /\b(bye|goodbye|that'?s all|that is all|thank(s| you)|thanks a lot|no(pe)?,? (that'?s|i'?m) (fine|good|okay|ok)|i'?m (fine|good|okay|ok|done)|nothing else|e don do|na all|i don hear|okay|ok|alright|cool|later|no)\b/i;
+const STILL_ASKING = /\?|\b(what|wetin|how|which|where|when|why|who|can you|abeg|pain|sick|help|need|find|price|much)\b/i;
+
+// True when the caller's last words could reasonably end the call.
+export function soundsLikeGoodbye(text) {
+  if (text == null) return true; // nothing to go on (e.g. tests), so trust the model
+  return GOODBYE.test(text) && !STILL_ASKING.test(text);
+}
+
 // context: { callerNumber, smsSent, endRequested, reserved, onReservationUpdate } — one per call.
 export function createToolRunner(context) {
   return async function runTool(name, args) {
@@ -201,6 +210,10 @@ export function createToolRunner(context) {
       }
 
       case 'end_call':
+        // Hanging up on someone mid-question is worse than asking once more.
+        if (!soundsLikeGoodbye(context.lastCallerText)) {
+          return { ok: false, reason: 'The caller has not said goodbye. Do not say goodbye. Answer them, or ask if there is anything else.' };
+        }
         context.endRequested = true;
         return { ok: true };
 

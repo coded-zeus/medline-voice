@@ -65,3 +65,14 @@ test('end_call flags the call for hang-up', async () => {
   await createToolRunner(ctx)('end_call', {});
   assert.equal(ctx.endRequested, true);
 });
+
+test('end_call is refused unless the caller sounded done', async () => {
+  const ctx = { callerNumber: null, smsSent: 0, endRequested: false, lastCallerText: 'My head dey pain me, wetin I go take care' };
+  const run = createToolRunner(ctx);
+  assert.equal((await run('end_call', {})).ok, false);
+  assert.equal(ctx.endRequested, false);
+  for (const bye of ['Thank you, that\'s all', 'okay bye', 'No, I\'m fine', 'e don do, thank you']) {
+    ctx.lastCallerText = bye;
+    assert.equal((await run('end_call', {})).ok, true, bye);
+  }
+});
