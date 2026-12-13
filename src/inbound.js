@@ -23,6 +23,7 @@ export async function handleInboundText(from, body) {
   if (answer) return answerReservation(from, !/^n/i.test(answer[1]), answer[2]);
 
   // Only registered pharmacies can change prices. Anyone else gets no reply, which costs nothing.
+  if (String(from).startsWith('web:')) return null;
   const pharmacy = pharmacyByPhone(from);
   if (!pharmacy) return null;
 

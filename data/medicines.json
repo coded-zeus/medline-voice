@@ -8,7 +8,8 @@
       "aliases": [
         "augmentin",
         "co-amoxiclav",
-        "amoxiclav"
+        "amoxiclav",
+        "augmentin 625"
       ],
       "unit": "pack of 14 tablets"
     },
@@ -21,29 +22,30 @@
         "amoxicillin",
         "amoxyl"
       ],
-      "unit": "pack of 21 capsules"
+      "unit": "pack of 10 capsules"
     },
     {
-      "id": "panadol-500",
-      "name": "Panadol 500mg",
-      "generic": "paracetamol",
+      "id": "panadol-extra",
+      "name": "Panadol Extra",
+      "generic": "paracetamol and caffeine",
       "aliases": [
         "panadol",
         "paracetamol",
-        "emzor paracetamol"
+        "panadol extra"
       ],
-      "unit": "pack of 96 tablets"
+      "unit": "strip of 10 tablets"
     },
     {
-      "id": "coartem-20-120",
-      "name": "Coartem 20/120",
+      "id": "coartem-80-480",
+      "name": "Coartem 80/480",
       "generic": "artemether and lumefantrine",
       "aliases": [
         "coartem",
+        "coartem 80 480",
         "artemether lumefantrine",
         "malaria drug"
       ],
-      "unit": "pack of 24 tablets"
+      "unit": "pack of 6 tablets"
     },
     {
       "id": "lonart-ds",
@@ -63,7 +65,7 @@
         "flagyl",
         "metronidazole"
       ],
-      "unit": "pack of 21 tablets"
+      "unit": "pack of 10 tablets"
     },
     {
       "id": "ventolin-inhaler",
@@ -75,7 +77,7 @@
         "asthma inhaler",
         "inhaler"
       ],
-      "unit": "one 100mcg inhaler"
+      "unit": "one inhaler, 200 puffs"
     },
     {
       "id": "ciprotab-500",
@@ -86,7 +88,7 @@
         "cipro",
         "ciprofloxacin"
       ],
-      "unit": "pack of 10 tablets"
+      "unit": "pack of 14 tablets"
     },
     {
       "id": "amlodipine-5",
@@ -107,7 +109,7 @@
         "glucophage",
         "metformin"
       ],
-      "unit": "pack of 50 tablets"
+      "unit": "pack of 30 tablets"
     },
     {
       "id": "mixtard-insulin",
@@ -127,7 +129,8 @@
       "aliases": [
         "ibuprofen",
         "brufen",
-        "nurofen"
+        "nurofen",
+        "emprofen"
       ],
       "unit": "pack of 10 tablets"
     }

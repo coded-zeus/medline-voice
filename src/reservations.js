@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { config } from './config.js';
 import { jsonStore } from './store.js';
 import { sendText, canText } from './messaging.js';
+import { emit } from './live.js';
 import { matchMedicines, pharmacyById, phoneOf, stockOf, toE164, naira, lagosTime } from './data.js';
 
 // A caller asks MedLine to have a pharmacy hold a medicine. MedLine texts the pharmacy, the
@@ -14,6 +15,15 @@ const live = new Map(); // reservation id -> function the live call uses to spea
 const timers = new Map();
 
 const DAY = 86_400_000;
+
+// Browser demos use an on-screen pharmacy phone, addressed as "web:<id>", instead of SMS.
+const address = (from) => (String(from ?? '').startsWith('web:') ? String(from) : toE164(from));
+const webIdOf = (r) => (r.sentTo.startsWith('web:') ? r.sentTo.slice(4) : null);
+
+function showOnScreen(r) {
+  const id = webIdOf(r);
+  if (id) emit(id, { type: 'reservation', status: r.status, code: r.code, pharmacy: r.pharmacyName, medicine: r.medicineName });
+}
 
 function newCode() {
   const open = new Set(list().filter((r) => r.status === 'waiting').map((r) => r.code));
@@ -53,6 +63,7 @@ async function noReply(id) {
   const r = list().find((x) => x.id === id);
   if (!r || r.status !== 'waiting') return;
   finish(r, 'no_reply');
+  showOnScreen(r);
   const phone = r.pharmacyPhoneForCaller ? ` You can call them on ${r.pharmacyPhoneForCaller}.` : '';
   await textCaller(r, `MedLine: ${r.pharmacyName} has not replied about your ${r.medicineName} yet, so it is not held for you.${phone}`);
   tellLiveCall(r);
@@ -70,7 +81,7 @@ function startTimer(r) {
 for (const r of list()) if (r.status === 'waiting') startTimer(r);
 
 // onUpdate(reservation) is called when the pharmacy answers, while the caller is still on the line.
-export async function createReservation({ pharmacyId, medicine, quantity = 1, arrivingInMinutes = 60, callerNumber, onUpdate }) {
+export async function createReservation({ pharmacyId, medicine, quantity = 1, arrivingInMinutes = 60, callerNumber, webId, onUpdate }) {
   const pharmacy = pharmacyById(pharmacyId);
   if (!pharmacy) return { ok: false, reason: 'Unknown pharmacy_id.' };
   const stock = stockOf(pharmacy);
@@ -79,11 +90,14 @@ export async function createReservation({ pharmacyId, medicine, quantity = 1, ar
 
   // Demo mode sends every pharmacy text to one test phone. Otherwise only real phone callers can
   // reserve, so nobody on the web page can send texts to real pharmacies.
+  // Browser calls never text anyone: the request shows on the caller's screen, where they play the
+  // pharmacy. Phone calls text the demo phone if set, otherwise the pharmacy itself.
+  const onScreen = !callerNumber && webId;
   const demo = toE164(config.demoPharmacyPhone);
-  const to = demo ?? phoneOf(pharmacy);
+  const to = onScreen ? `web:${webId}` : demo ?? phoneOf(pharmacy);
   if (!to) return { ok: false, reason: `${pharmacy.name} does not take reservations by text yet. Offer to text the address instead.` };
-  if (!demo && !callerNumber) return { ok: false, reason: 'Reservations need a phone call, so we can text the confirmation. This is a browser call.' };
-  if (!canText()) return { ok: false, reason: 'Texting is not set up on this server.' };
+  if (!onScreen && !demo && !callerNumber) return { ok: false, reason: 'Reservations need a phone call, so we can text the confirmation. This is a browser call.' };
+  if (!onScreen && !canText()) return { ok: false, reason: 'Texting is not set up on this server.' };
 
   if (callerNumber) {
     const today = list().filter((r) => r.callerNumber === callerNumber && Date.now() - new Date(r.createdAt) < DAY);
@@ -99,7 +113,7 @@ export async function createReservation({ pharmacyId, medicine, quantity = 1, ar
     pharmacyName: pharmacy.name,
     pharmacyAddress: `${pharmacy.address}, ${pharmacy.landmark}`,
     // Only real pharmacy numbers are shared with callers, never the demo phone.
-    pharmacyPhoneForCaller: demo ? null : phoneOf(pharmacy)?.replace(/^\+234/, '0'),
+    pharmacyPhoneForCaller: demo || onScreen ? null : phoneOf(pharmacy)?.replace(/^\+234/, '0'),
     medicineName: med.name,
     unit: med.unit,
     priceNaira: stock[med.id].price,
@@ -111,8 +125,10 @@ export async function createReservation({ pharmacyId, medicine, quantity = 1, ar
     createdAt: new Date().toISOString(),
   };
 
+  const ask = `MedLine: a customer wants ${qty} x ${med.name} (${med.unit}) at ${naira(r.priceNaira)}, arriving by ${lagosTime(r.arriveBy)}. Reply YES ${r.code} to hold it for them, or NO ${r.code} if you can't.`;
   try {
-    await sendText(to, `MedLine: a customer wants ${qty} x ${med.name} (${med.unit}) at ${naira(r.priceNaira)}, arriving by ${lagosTime(r.arriveBy)}. Reply YES ${r.code} to hold it for them, or NO ${r.code} if you can't.`, { toPharmacy: true });
+    if (onScreen) emit(webId, { type: 'pharmacy-message', pharmacy: pharmacy.name, code: r.code, text: ask });
+    else await sendText(to, ask, { toPharmacy: true });
   } catch (err) {
     console.error('[reservation] could not text pharmacy:', err.message);
     return { ok: false, reason: 'The message to the pharmacy could not be sent.' };
@@ -130,6 +146,7 @@ export async function createReservation({ pharmacyId, medicine, quantity = 1, ar
     medicine: med.name,
     holdUntil: lagosTime(r.arriveBy),
     callerWillGetText: Boolean(callerNumber),
+    ...(onScreen && { note: 'Browser demo: the request is on the caller\'s screen, where they play the pharmacy. Tell them to tap YES or NO on the pharmacy phone.' }),
     replyExpectedWithinMinutes: config.reservationReplyMinutes,
   };
 }
@@ -141,7 +158,7 @@ export function forgetLiveCall(onUpdate) {
 
 // A pharmacy answered YES or NO. Returns the text to send back to the pharmacy, or null.
 export async function answerReservation(fromPhone, yes, code) {
-  const from = toE164(fromPhone);
+  const from = address(fromPhone);
   // Someone we never texted: stay silent so random texts cost nothing.
   if (!list().some((r) => r.sentTo === from)) return null;
   let open = list().filter((r) => r.status === 'waiting' && r.sentTo === from);
@@ -156,6 +173,7 @@ export async function answerReservation(fromPhone, yes, code) {
   const [r] = open;
   finish(r, yes ? 'confirmed' : 'declined');
   console.log(`[reservation ${r.code}] ${r.status}`);
+  showOnScreen(r);
   if (yes) {
     await textCaller(r, `MedLine: ${r.pharmacyName} is holding ${r.quantity} x ${r.medicineName} for you until ${lagosTime(r.arriveBy)}. Price ${naira(r.priceNaira)}. ${r.pharmacyAddress}.`);
   } else {

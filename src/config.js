@@ -40,8 +40,16 @@ export const config = {
   ttsProvider: process.env.TTS_PROVIDER,
   ttsVoice: process.env.TTS_VOICE,
 
+  // Callers in Nigeria (+234 numbers, or the web page used from Nigeria) hear that Pidgin is welcome.
+  // Everyone else, such as judges abroad, gets plain English and a hint about Lagos areas.
   welcomeGreeting: process.env.WELCOME_GREETING ||
-    'Hello, this is MedLine. Which medicine are you looking for, and what area are you in?',
+    'Hello, this is MedLine! Talk to me in English or Pidgin. Which medicine you dey find, and which area you dey?',
+  welcomeGreetingAbroad: process.env.WELCOME_GREETING_ABROAD ||
+    'Hello, this is MedLine. I find medicines at pharmacies near you in Lagos, Nigeria. Which medicine are you looking for? If you are not in Lagos, just say Allen Avenue.',
+
+  // Speech recognition as "Provider:language" (Google or Deepgram). Set either to "" for Twilio's default.
+  sttNigeria: process.env.STT_NIGERIA ?? 'Google:en-NG',
+  sttAbroad: process.env.STT_ABROAD ?? 'Deepgram:en-US',
 
   maxSmsPerCall: 2,
 

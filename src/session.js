@@ -2,6 +2,20 @@ import { Agent, PIDGIN } from './agent.js';
 import { config } from './config.js';
 import { recall, remember, memoryNote } from './memory.js';
 import { spokenUpdate, forgetLiveCall } from './reservations.js';
+import { emit, webIdFrom } from './live.js';
+
+// Browser callers have no phone number, but see captions and an on-screen pharmacy phone.
+const BROWSER_NOTE = `
+
+This is a browser call from the MedLine web page. The caller has no phone number, so never offer to text them. Read the street and landmark out if they want directions. When you reserve, the request appears on their screen on a pretend pharmacy phone: tell them to tap YES or NO there to play the pharmacy, and stay on the line.`;
+
+// Extra guidance for callers outside Nigeria, who are most likely trying the demo.
+const ABROAD_NOTE = `
+
+This caller is outside Nigeria, most likely someone trying the MedLine demo, such as a hackathon judge.
+- Use clear, standard English. No Pidgin words at all, not even "no wahala", unless they speak Pidgin first.
+- If they do not know a Lagos area, search around Allen Avenue in Ikeja straight away and say that is where you looked. Don't ask first.
+- They may not know Nigerian medicine brands. Brand or generic names both work, like "amoxicillin" or "insulin".`;
 
 const FALLBACK = 'Sorry, I had a small problem on my side. Please say that again.';
 
@@ -26,23 +40,32 @@ export class CallSession {
     this.send({ type: 'text', token: text, last: true });
     this.agent.addSpoken(text);
     console.log(`[medline] ${text}`);
+    this.context.emit?.({ type: 'medline', text });
   }
 
   handle(msg) {
     switch (msg.type) {
       case 'setup':
         this.callSid = msg.callSid;
+        this.region = msg.customParameters?.region ?? 'abroad';
+        // Browser callers see captions and results live on the page.
+        this.context.webId = webIdFrom(msg.from);
+        this.context.emit = (event) => emit(this.context.webId, event);
         // Browser callers show up as "client:web-...", which cannot receive SMS.
         this.context.callerNumber = /^\+\d{8,15}$/.test(msg.from ?? '') ? msg.from : null;
         console.log(`[call ${msg.callSid}] from ${msg.from}`);
         // Phone number, or "client:web-<id>" for browser callers who have called before.
         this.callerId = msg.from ?? null;
-        this.agent = new Agent(this.context, memoryNote(recall(this.callerId)));
+        this.agent = new Agent(this.context, memoryNote(recall(this.callerId)) +
+          (this.region === 'abroad' ? ABROAD_NOTE : '') + (this.context.webId ? BROWSER_NOTE : ''));
+        this.context.emit({ type: 'call-started', region: this.region });
+        if (msg.customParameters?.greeting) this.context.emit({ type: 'medline', text: msg.customParameters.greeting });
         this.limitTimer = setTimeout(() => this.timeUp(), config.maxCallSeconds * 1000);
         break;
       case 'prompt':
         if (msg.last === false) return;
         console.log(`[caller] ${msg.voicePrompt}`);
+        this.context.emit?.({ type: 'caller', text: msg.voicePrompt });
         if (PIDGIN.test(msg.voicePrompt)) this.context.pidgin = true;
         this.reply(msg.voicePrompt);
         break;
@@ -67,9 +90,12 @@ export class CallSession {
     const { signal } = controller;
 
     let spoken = '';
+    const started = Date.now();
+    let firstWordsMs = null;
     try {
       for await (const token of this.agent.respond(text, { signal })) {
         if (signal.aborted) return;
+        firstWordsMs ??= Date.now() - started;
         spoken += token;
         this.send({ type: 'text', token, last: false });
       }
@@ -83,6 +109,8 @@ export class CallSession {
 
     this.send({ type: 'text', token: '', last: true });
     console.log(`[medline] ${spoken}`);
+    console.log(`[timing] first words after ${firstWordsMs ?? Date.now() - started} ms`);
+    this.context.emit?.({ type: 'medline', text: spoken, firstWordsMs });
     if (this.current === controller) this.current = null;
     for (const text of this.waitingAnnouncements.splice(0)) this.announce(text);
 
@@ -102,6 +130,7 @@ export class CallSession {
 
   close() {
     this.closed = true;
+    this.context.emit?.({ type: 'call-ended' });
     forgetLiveCall(this.context.onReservationUpdate);
     this.current?.abort();
     clearTimeout(this.limitTimer);

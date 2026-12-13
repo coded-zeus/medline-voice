@@ -23,7 +23,7 @@ test('a caller reserves, the pharmacy says YES, and the caller is told by text a
   const r = await createReservation({ pharmacyId: 'allen-care', medicine: 'augmentin', callerNumber: CALLER, onUpdate: (x) => heard.push(x.status) });
   assert.equal(r.ok, true);
   const ask = lastTo(PHARMACY);
-  assert.match(ask, /Augmentin 625mg .* N6,500/);
+  assert.match(ask, /Augmentin 625mg .* N14,150/);
   const code = ask.match(/YES (\d{4})/)[1];
 
   const reply = await handleInboundText(PHARMACY, `yes ${code}`);
@@ -53,7 +53,7 @@ test('limits: per caller per day, browser callers, and pharmacies without a phon
 test('only one reservation per call through the voice tool', async () => {
   const ctx = { callerNumber: '+2348022222222', smsSent: 0 };
   const run = createToolRunner(ctx);
-  assert.equal((await run('reserve_medicine', { pharmacy_id: 'allen-care', medicine: 'ventolin' })).ok, true);
+  assert.equal((await run('reserve_medicine', { pharmacy_id: 'allen-care', medicine: 'amoxil' })).ok, true);
   assert.match((await run('reserve_medicine', { pharmacy_id: 'allen-care', medicine: 'panadol' })).reason, /one reservation per call/);
 });
 
@@ -71,6 +71,16 @@ test('pharmacies update prices and stock by text, and searches see it', async ()
   assert.match(await handleInboundText(PHARMACY, 'price augmentin 5'), /doesn't look like a price/);
   assert.match(await handleInboundText(PHARMACY, 'price unobtainium 500'), /don't list/);
   assert.match(await handleInboundText(PHARMACY, 'hello'), /PRICE AUGMENTIN 6500/);
+});
+
+test('browser callers play the pharmacy on screen; nothing is texted', async () => {
+  const before = sent.length;
+  const ctx = { callerNumber: null, webId: 'abcdefgh12', smsSent: 0 };
+  const res = await createToolRunner(ctx)('reserve_medicine', { pharmacy_id: 'ogba-family', medicine: 'coartem' });
+  assert.equal(res.ok, true);
+  assert.equal(sent.length, before);
+  assert.equal(await handleInboundText('web:zzzzzzzz99', 'YES'), null);
+  assert.match(await handleInboundText('web:abcdefgh12', 'YES'), /thank you/i);
 });
 
 test('texts from unknown numbers get no reply', async () => {

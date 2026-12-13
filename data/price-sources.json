@@ -1,0 +1,294 @@
+{
+  "_note": "Real prices listed by Nigerian online pharmacies, read on 2026-12-13. The demo pharmacies' prices are spread across these ranges.",
+  "checkedOn": "2026-12-13",
+  "listings": {
+    "augmentin-625": [
+      {
+        "store": "FirstMedTrade",
+        "url": "https://firstmedtrade.com/product/augmentin-625mg-x-14",
+        "priceNaira": 9500,
+        "pack": "pack of 14 tablets"
+      },
+      {
+        "store": "MedPlus",
+        "url": "https://medplusnig.com/product/augmentin-625mg-14-tabs-rtEmou",
+        "priceNaira": 12950,
+        "pack": "pack of 14 tablets"
+      },
+      {
+        "store": "GoMed",
+        "url": "https://gomed.ng/brand/augmentin",
+        "priceNaira": 14500,
+        "pack": "pack of 14 tablets"
+      },
+      {
+        "store": "HealthPlus",
+        "url": "https://healthplusnigeria.com/products/augmentin-amoxicillinclavulanic-acid-625mg-tabs-x-14",
+        "priceNaira": 14520,
+        "pack": "pack of 14 tablets"
+      },
+      {
+        "store": "Asset Pharmacy",
+        "url": "https://assetpharmacy.com/product/augmentin-625mg-tablets-14-tablets/",
+        "priceNaira": 15700,
+        "pack": "pack of 14 tablets"
+      }
+    ],
+    "amoxil-500": [
+      {
+        "store": "Asset Pharmacy",
+        "url": "https://assetpharmacy.com/product/amoxil-500mg-capsules-10-capsules/",
+        "priceNaira": 2850,
+        "pack": "pack of 10 capsules"
+      },
+      {
+        "store": "GoMed",
+        "url": "https://gomed.ng/product/beecham-amoxil-500mg",
+        "priceNaira": 3000,
+        "pack": "pack of 10 capsules"
+      }
+    ],
+    "panadol-extra": [
+      {
+        "store": "MedPlus",
+        "url": "https://medplusnig.com/product/panadol-extra-500mg-1-strips-z1SNpn",
+        "priceNaira": 450,
+        "pack": "strip of 10 tablets"
+      },
+      {
+        "store": "Supermart",
+        "url": "https://www.supermart.ng/",
+        "priceNaira": 875,
+        "pack": "strip of 10 tablets"
+      }
+    ],
+    "coartem-80-480": [
+      {
+        "store": "Vastovers",
+        "url": "https://vastoversdrugsandalliedproducts.com/product/coartem-80-480-artemether-and-lumefantrine-x-6-tablets/",
+        "priceNaira": 4100,
+        "pack": "pack of 6 tablets"
+      },
+      {
+        "store": "MedPlus",
+        "url": "https://medplusnig.com/product/coartem-80480mg-6-tabs-MTcxQI",
+        "priceNaira": 6750,
+        "pack": "pack of 6 tablets"
+      },
+      {
+        "store": "Asset Pharmacy",
+        "url": "https://assetpharmacy.com/product/coartem-adult-80480mg-tablets-6-tablets/",
+        "priceNaira": 8300,
+        "pack": "pack of 6 tablets"
+      },
+      {
+        "store": "HubPharm Africa",
+        "url": "https://hubpharmafrica.com/product/coartem-80-480/",
+        "priceNaira": 8500,
+        "pack": "pack of 6 tablets"
+      },
+      {
+        "store": "Drugstore Nigeria",
+        "url": "https://drugstore.ng/product/coartem-80480-tablets-artemether-lumefantrine",
+        "priceNaira": 9350,
+        "pack": "pack of 6 tablets"
+      }
+    ],
+    "lonart-ds": [
+      {
+        "store": "Kunlear Pharmacy",
+        "url": "https://kunlearapharmacy.ng/shop/6399",
+        "priceNaira": 2520,
+        "pack": "pack of 6 tablets"
+      },
+      {
+        "store": "Protrust Pharmacy",
+        "url": "https://protrustpharmacyltd.com/product/lonart-ds-80-480mg/",
+        "priceNaira": 3000,
+        "pack": "pack of 6 tablets"
+      }
+    ],
+    "flagyl-400": [
+      {
+        "store": "Asset Pharmacy",
+        "url": "https://assetpharmacy.com/product/flagyl-400mg-tablets-10-tablets/",
+        "priceNaira": 850,
+        "pack": "pack of 10 tablets"
+      },
+      {
+        "store": "Asset Pharmacy (before discount)",
+        "url": "https://assetpharmacy.com/product/flagyl-400mg-tablets-10-tablets/",
+        "priceNaira": 1060,
+        "pack": "pack of 10 tablets"
+      }
+    ],
+    "ventolin-inhaler": [
+      {
+        "store": "MedPlus",
+        "url": "https://medplusnig.com/product/ventolin-inhaler-100mcg200-aAih91",
+        "priceNaira": 7000,
+        "pack": "one inhaler, 200 puffs"
+      },
+      {
+        "store": "HealthPlus",
+        "url": "https://healthplusnigeria.com/products/ventolin-salbutamol-100mcg-inhaler-x200",
+        "priceNaira": 9330,
+        "pack": "one inhaler, 200 puffs"
+      },
+      {
+        "store": "OneHealth",
+        "url": "https://pharmacy.onehealthng.com/product/ventolin-inhaler-318/",
+        "priceNaira": 10500,
+        "pack": "one inhaler, 200 puffs"
+      },
+      {
+        "store": "Jiji listing, Ikeja",
+        "url": "https://jiji.ng/ikeja/medical-equipment/ventolin-inhaler-yJxrCg5TS8OsYEdoVS8G91rn.html",
+        "priceNaira": 11000,
+        "pack": "one inhaler, 200 puffs"
+      }
+    ],
+    "ciprotab-500": [
+      {
+        "store": "Asset Pharmacy",
+        "url": "https://assetpharmacy.com/product/ciprotab-500mg-tablets-14-tablets/",
+        "priceNaira": 6700,
+        "pack": "pack of 14 tablets"
+      },
+      {
+        "store": "HealthPlus",
+        "url": "https://healthplusnigeria.com/products/ciprotab-ciprofloxacin-500mg-tabs-x14",
+        "priceNaira": 7070,
+        "pack": "pack of 14 tablets"
+      },
+      {
+        "store": "OneHealth",
+        "url": "https://pharmacy.onehealthng.com/product/ciprotab-500mg-x-10tab-152/",
+        "priceNaira": 7400,
+        "pack": "pack of 14 tablets"
+      },
+      {
+        "store": "Supermart",
+        "url": "https://www.supermart.ng/products/ciprotab-ciprofloxacin-usp-500-mg-14-softlets",
+        "priceNaira": 7500,
+        "pack": "pack of 14 tablets"
+      }
+    ],
+    "amlodipine-5": [
+      {
+        "store": "Deshab Pharmacy",
+        "url": "https://deshabpharmacy.com/shop/product/amlodipine-5mg-x28/",
+        "priceNaira": 600,
+        "pack": "pack of 28 tablets"
+      },
+      {
+        "store": "Padek Health",
+        "url": "https://www.padekhealthng.com/product/teva-amlodipine-5mg-28-tablets/",
+        "priceNaira": 725,
+        "pack": "pack of 28 tablets"
+      },
+      {
+        "store": "MedPlus",
+        "url": "https://medplusnig.com/product/amlodipine-5mg-28-tabs-pocco-AoaKGu",
+        "priceNaira": 950,
+        "pack": "pack of 28 tablets"
+      },
+      {
+        "store": "HealthPlus",
+        "url": "https://healthplusnigeria.com/products/amlodipine-sandoz-5mg-tablets-x28",
+        "priceNaira": 1030,
+        "pack": "pack of 28 tablets"
+      },
+      {
+        "store": "Asset Pharmacy",
+        "url": "https://assetpharmacy.com/product/amlodipine-5mg-tablets-28-tablets-2/",
+        "priceNaira": 1700,
+        "pack": "pack of 28 tablets"
+      }
+    ],
+    "glucophage-500": [
+      {
+        "store": "HubPharm Africa",
+        "url": "https://hubpharmafrica.com/product/glucophage-500mg/",
+        "priceNaira": 5200,
+        "pack": "pack of 30 tablets"
+      },
+      {
+        "store": "MedPlus",
+        "url": "https://medplusnig.com/product/glucophage-500mg-30-tabs-wWdBkS",
+        "priceNaira": 5850,
+        "pack": "pack of 30 tablets"
+      },
+      {
+        "store": "HealthPlus",
+        "url": "https://healthplusnigeria.com/products/glucophage-500mg-tablets-x-30",
+        "priceNaira": 6490,
+        "pack": "pack of 30 tablets"
+      },
+      {
+        "store": "Asset Pharmacy",
+        "url": "https://assetpharmacy.com/product/glucophage-500mg-tablets/",
+        "priceNaira": 6750,
+        "pack": "pack of 30 tablets"
+      },
+      {
+        "store": "GoMed",
+        "url": "https://gomed.ng/brand/glucophage",
+        "priceNaira": 6900,
+        "pack": "pack of 30 tablets"
+      },
+      {
+        "store": "OneHealth",
+        "url": "https://pharmacy.onehealthng.com/product/glucophage-500mg-x30-1393/",
+        "priceNaira": 7300,
+        "pack": "pack of 30 tablets"
+      }
+    ],
+    "mixtard-insulin": [
+      {
+        "store": "RxAll",
+        "url": "https://www.rxalldelivered.com/novo-nordisk-mixtard-30-insulin-human-rdna-susp-100iu-ml-10ml-x1-65166",
+        "priceNaira": 10125,
+        "pack": "one 10ml vial"
+      },
+      {
+        "store": "IK Online Store",
+        "url": "https://www.ikonlinestore.com/product/mixtard-30-injection-10ml-100iu/",
+        "priceNaira": 11500,
+        "pack": "one 10ml vial"
+      },
+      {
+        "store": "Drugstore Nigeria",
+        "url": "https://drugstore.ng/product/mixtard-30-vial-100-iuml-insulin-regular-human-isophane-insulin",
+        "priceNaira": 12600,
+        "pack": "one 10ml vial"
+      },
+      {
+        "store": "PureLife Health",
+        "url": "https://www.purelifehealth.io/product/mixtard-30-100iuml-vial-10ml",
+        "priceNaira": 19500,
+        "pack": "one 10ml vial"
+      }
+    ],
+    "ibuprofen-400": [
+      {
+        "store": "GoMed",
+        "url": "https://gomed.ng/c/ibuprofen",
+        "priceNaira": 500,
+        "pack": "pack of 10 tablets"
+      },
+      {
+        "store": "GoMed (Emprofen)",
+        "url": "https://gomed.ng/c/ibuprofen",
+        "priceNaira": 2000,
+        "pack": "pack of 10 tablets"
+      },
+      {
+        "store": "Supermart (Emprofen)",
+        "url": "https://www.supermart.ng/products/emprofen-ibuprofen-400-mg-10-capsules",
+        "priceNaira": 2575,
+        "pack": "pack of 10 tablets"
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@ A phone line anyone in Lagos can call, from any phone and without data, to find 
 
 Built for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (Track 1: The Voice AI Agent).
 
-> Until you import a survey, MedLine uses `data/sample-pharmacies.json`: sample data that does not describe real businesses. Real survey data goes in `data/pharmacies.json` (see [Pharmacy survey](#pharmacy-survey)).
+> Until you import a survey, MedLine uses `data/sample-pharmacies.json`: 14 made-up pharmacies in Ikeja whose prices are spread across real prices listed by Nigerian online pharmacies in December 2026 (`data/price-sources.json`). Real survey data goes in `data/pharmacies.json` (see [Pharmacy survey](#pharmacy-survey)).
 
 ## How it works
 
@@ -32,6 +32,7 @@ Pharmacy ──SMS──▶ Twilio number ──POST /sms──▶ YES/NO answer
 - `src/reservations.js` texts the pharmacy, matches its YES or NO by a 4-digit code, and tells the caller. One reservation per call and three per caller a day, and browser callers can't text real pharmacies.
 - `src/inbound.js` handles texts from pharmacies. Only registered pharmacy numbers can change prices; anyone else gets no reply.
 - `src/data.js` loads the medicines, pharmacies and price updates.
+- `src/live.js` streams captions, results and the on-screen pharmacy phone to the browser page during a browser call.
 - `src/memory.js` remembers returning callers: their area and last few searches. Callers are stored under a hash, never their phone number.
 
 The agent only gives prices, stock and locations. It never gives medical advice, and points emergencies to 112.
@@ -57,6 +58,12 @@ Browser calls cost less than phone calls, and anyone can try MedLine without dia
 1. In the Twilio Console, create an API key (Account > API keys & tokens) and put its SID and secret in `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET`.
 2. Create a TwiML App (Voice > TwiML Apps) with Voice Request URL `https://<PUBLIC_HOST>/voice`, HTTP POST. Put its SID in `TWIML_APP_SID`.
 3. Open `https://<PUBLIC_HOST>/` and press **Call MedLine**.
+
+While you talk, the page shows live captions (with how fast MedLine replied), the search results, and an on-screen pharmacy phone. Reservations from the browser go to that on-screen phone, never by SMS, so you can play the pharmacy and tap YES or NO.
+
+### Callers in Nigeria and abroad
+
+Callers in Nigeria (+234 numbers, or the web page's "Nigeria" switch, which defaults from the browser's time zone) hear that Pidgin is welcome, and their speech is recognised as Nigerian English (`STT_NIGERIA`, default `Google:en-NG`). Everyone else gets plain English, a hint to say "Allen Avenue", and US English recognition (`STT_ABROAD`, default `Deepgram:en-US`). If a setting causes trouble, change it in `.env`, for example `STT_NIGERIA=Deepgram:en-US`.
 
 Calls end after `MAX_CALL_SECONDS` (default 5 minutes), and each connection can start at most `MAX_BROWSER_CALLS_PER_HOUR` calls (default 6), so a public demo cannot drain your credit. Browser callers have no phone number, so MedLine reads the address out instead of texting it.
 

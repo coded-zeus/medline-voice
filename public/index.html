@@ -4,78 +4,245 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MedLine</title>
-  <meta name="description" content="Call MedLine from your browser to find medicine prices and stock at pharmacies near you in Ikeja, Lagos.">
+  <meta name="description" content="Call MedLine from your browser to find medicine prices and stock at pharmacies near you in Ikeja, Lagos, in English or Pidgin.">
   <style>
     :root {
-      --bg: #f6f7f4; --card: #ffffff; --text: #17201b; --muted: #5b6660;
+      --bg: #f6f7f4; --card: #ffffff; --text: #17201b; --muted: #5b6660; --soft: #eef2ee;
       --accent: #0f7b4f; --accent-text: #ffffff; --danger: #b3261e; --border: #dfe4df;
+      --you: #0f7b4f; --you-text: #ffffff; --warn: #9a6400; --phone: #17201b; --phone-screen: #f2f4f2;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #101512; --card: #171d19; --text: #e8eee9; --muted: #9aa69f;
+        --bg: #101512; --card: #171d19; --text: #e8eee9; --muted: #9aa69f; --soft: #1f2722;
         --accent: #34b37a; --accent-text: #0b1a12; --danger: #f2867f; --border: #2a332d;
+        --you: #2a8f62; --you-text: #ffffff; --warn: #e0a640; --phone: #050706; --phone-screen: #1f2722;
       }
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
-      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      display: grid; place-items: center; padding: 24px 16px;
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 28px 16px 48px;
     }
-    main { width: 100%; max-width: 460px; }
-    h1 { font-size: 28px; margin: 0 0 4px; }
-    .lead { color: var(--muted); margin: 0 0 24px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+    .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 20px; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); align-items: start; }
+    @media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+    h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -.01em; }
+    .lead { color: var(--muted); margin: 0 0 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+    .card + .card { margin-top: 16px; }
+    h2 { font-size: 15px; margin: 0 0 10px; }
     button {
-      width: 100%; border: 0; border-radius: 12px; padding: 16px; font: inherit; font-weight: 600;
+      border: 0; border-radius: 12px; padding: 15px; font: inherit; font-weight: 650;
       cursor: pointer; background: var(--accent); color: var(--accent-text);
     }
-    button.hangup { background: var(--danger); color: #fff; }
     button:disabled { opacity: .6; cursor: default; }
-    #status { margin: 12px 0 0; min-height: 1.5em; color: var(--muted); text-align: center; }
-    h2 { font-size: 16px; margin: 24px 0 8px; }
-    ul { margin: 0; padding-left: 20px; color: var(--muted); }
-    li { margin: 4px 0; }
-    .note { font-size: 13px; color: var(--muted); margin-top: 24px; }
+    #call { width: 100%; font-size: 17px; }
+    #call.hangup { background: var(--danger); color: #fff; }
+    #status { margin: 10px 0 0; min-height: 1.5em; color: var(--muted); text-align: center; font-size: 14px; }
+    .seg { display: flex; background: var(--soft); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+    .seg button { flex: 1; background: transparent; color: var(--muted); padding: 8px; font-size: 14px; border-radius: 8px; font-weight: 600; }
+    .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+    .seg-label { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+    ul.try { margin: 0; padding-left: 18px; color: var(--muted); }
+    ul.try li { margin: 5px 0; }
+    .note { font-size: 13px; color: var(--muted); margin: 16px 2px 0; }
+
+    /* Live panel */
+    .live-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .live-head span { font-size: 13px; color: var(--muted); }
+    #empty { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+    #feed { display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; padding-right: 2px; }
+    .msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; font-size: 15px; line-height: 1.4; }
+    .msg small { display: block; font-size: 11px; opacity: .75; margin-top: 4px; }
+    .msg.medline { background: var(--soft); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg.you { background: var(--you); color: var(--you-text); align-self: flex-end; border-bottom-right-radius: 4px; }
+    .event { align-self: stretch; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 14px; }
+    .event b { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: block; margin-bottom: 6px; }
+    .opt { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+    .opt:first-of-type { border-top: 0; padding-top: 0; }
+    .opt .name { font-weight: 600; }
+    .opt .price { font-weight: 700; text-align: right; }
+    .opt .meta { color: var(--muted); font-size: 13px; grid-column: 1 / -1; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
+    .tag.open { background: rgba(15,123,79,.14); color: var(--accent); }
+    .tag.closed { background: rgba(179,38,30,.12); color: var(--danger); }
+    .status-chip { font-weight: 700; }
+    .status-chip.ok { color: var(--accent); } .status-chip.no { color: var(--danger); } .status-chip.wait { color: var(--warn); }
+
+    /* Pharmacy phone */
+    #phoneCard[hidden] { display: none; }
+    .phone { background: var(--phone); border-radius: 30px; padding: 14px 10px 18px; max-width: 320px; margin: 4px auto 0; }
+    .phone .screen { background: var(--phone-screen); border-radius: 20px; padding: 14px; min-height: 180px; }
+    .phone .from { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 10px; }
+    .sms { background: var(--card); border: 1px solid var(--border); border-radius: 14px; border-bottom-left-radius: 4px; padding: 10px 12px; font-size: 14px; }
+    .sms.out { background: var(--you); color: var(--you-text); border: 0; border-radius: 14px; border-bottom-right-radius: 4px; margin: 10px 0 0 auto; width: fit-content; max-width: 85%; }
+    .replies { display: flex; gap: 8px; margin-top: 12px; }
+    .replies[hidden] { display: none; }
+    .replies button { flex: 1; padding: 11px; }
+    .replies .no { background: var(--danger); color: #fff; }
+    .phone-caption { font-size: 13px; color: var(--muted); text-align: center; margin: 10px 0 0; }
+    @keyframes buzz { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-4px) rotate(-1deg) } 40% { transform: translateX(4px) rotate(1deg) } 60% { transform: translateX(-3px) } 80% { transform: translateX(3px) } }
+    .buzz { animation: buzz .45s ease-in-out 2; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>MedLine</h1>
-    <p class="lead">Find which pharmacy near you has your medicine, and what it costs. Just talk.</p>
+  <div class="wrap">
+    <main>
+      <h1>MedLine</h1>
+      <p class="lead">Find which pharmacy near you has your medicine, what it costs, and whether it's open. Just talk, in English or Pidgin.</p>
 
-    <div class="card">
-      <button id="call">Call MedLine</button>
-      <p id="status" role="status" aria-live="polite">Uses your microphone. Calls end after 5 minutes.</p>
+      <div class="card">
+        <p class="seg-label">I'm calling from</p>
+        <div class="seg" role="group" aria-label="Where are you calling from?">
+          <button type="button" data-region="ng">Nigeria</button>
+          <button type="button" data-region="abroad">Outside Nigeria</button>
+        </div>
+        <button id="call">Call MedLine</button>
+        <p id="status" role="status" aria-live="polite">Uses your microphone. Calls end after 5 minutes.</p>
+      </div>
 
-      <h2>Things to try</h2>
-      <ul>
-        <li>"I need Augmentin around Ogba."</li>
-        <li>"Abeg where I fit buy Panadol for Opebi?"</li>
-        <li>"Is it far? Which one is closest?"</li>
-        <li>"Can you ask them to keep one for me?"</li>
-        <li>"My head dey pain, wetin I go take?"</li>
-      </ul>
-    </div>
+      <div class="card">
+        <h2>Things to try</h2>
+        <ul class="try" id="try"></ul>
+      </div>
 
-    <p class="note">Covers pharmacies in and around Ikeja, Lagos. The pharmacies and prices in this demo are sample data. MedLine gives prices and locations only, not medical advice. In an emergency, call 112.</p>
-  </main>
+      <p class="note">Covers Ikeja, Lagos. The pharmacies in this demo are made up; their prices are based on real prices listed by Nigerian online pharmacies in December 2026. MedLine gives prices and locations only, never medical advice. In an emergency, call 112.</p>
+    </main>
+
+    <section>
+      <div class="card">
+        <div class="live-head"><h2>Live</h2><span id="liveNote">Captions and results appear here during your call</span></div>
+        <p id="empty">Press "Call MedLine" and ask for a medicine.</p>
+        <div id="feed" aria-live="polite"></div>
+      </div>
+
+      <div class="card" id="phoneCard" hidden>
+        <h2>The pharmacy's phone</h2>
+        <div class="phone" id="phone">
+          <div class="screen">
+            <div class="from">Text from MedLine</div>
+            <div class="sms" id="smsIn"></div>
+            <div id="smsOut"></div>
+            <div class="replies" id="replies">
+              <button type="button" data-answer="YES">Reply YES</button>
+              <button type="button" class="no" data-answer="NO">Reply NO</button>
+            </div>
+          </div>
+        </div>
+        <p class="phone-caption">On a real call this goes to the pharmacy by SMS. In this demo, you play the pharmacy. Stay on the call to hear MedLine react.</p>
+      </div>
+    </section>
+  </div>
 
   <script src="https://unpkg.com/@twilio/voice-sdk@2.19.0/dist/twilio.min.js"></script>
   <script>
-    const btn = document.getElementById('call');
-    const status = document.getElementById('status');
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`;
+    const btn = $('call');
+    const status = $('status');
     let call = null;
 
-    // Lets MedLine recognise you next time. Random, not linked to you.
-    let visitorId = null;
-    try {
-      visitorId = localStorage.getItem('medline-id');
-      if (!visitorId) {
-        visitorId = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
-        localStorage.setItem('medline-id', visitorId);
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+    };
+
+    // Lets MedLine recognise you next time, and links this page to your call's live view. Random, not linked to you.
+    let visitorId = store.get('medline-id');
+    if (!/^[a-z0-9]{8,32}$/.test(visitorId ?? '')) {
+      visitorId = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+      store.set('medline-id', visitorId);
+    }
+
+    // Nigeria: the greeting invites Pidgin and speech recognition expects Nigerian English.
+    const TRY = {
+      ng: ['"I need Augmentin around Ogba."', '"Abeg where I fit buy Coartem for Opebi?"', '"Which one dey open now?"', '"Can you ask them to keep one for me?"', '"My head dey pain me, wetin I go take?"'],
+      abroad: ['"I need Augmentin near Allen Avenue."', '"Is it far? Which one is open now?"', '"Can you ask them to keep one for me?"', '"Where can I get insulin?"', '"I have a headache, what should I take?"'],
+    };
+    let region = store.get('medline-region');
+    if (!['ng', 'abroad'].includes(region)) {
+      let tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* unknown */ }
+      region = tz === 'Africa/Lagos' ? 'ng' : 'abroad';
+    }
+    function setRegion(r) {
+      region = r;
+      store.set('medline-region', r);
+      for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', String(b.dataset.region === r));
+      $('try').innerHTML = TRY[r].map((t) => `<li>${esc(t)}</li>`).join('');
+    }
+    for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => { if (!call) setRegion(b.dataset.region); });
+    setRegion(region);
+
+    // Live view
+    const feed = $('feed');
+    function add(html, cls) {
+      $('empty').hidden = true;
+      const el = document.createElement('div');
+      el.className = cls;
+      el.innerHTML = html;
+      feed.appendChild(el);
+      feed.scrollTop = feed.scrollHeight;
+      return el;
+    }
+    function showResults(e) {
+      for (const r of e.results) {
+        const opts = r.options.map((o) => `
+          <div class="opt">
+            <span class="name">${esc(o.pharmacy)}${o.openNow === true ? '<span class="tag open">Open</span>' : o.openNow === false ? '<span class="tag closed">Closed now</span>' : ''}</span>
+            <span class="price">${naira(o.priceNaira)}</span>
+            <span class="meta">${esc(o.landmark || o.area)}${o.distanceKm != null ? ` · ${o.distanceKm} km` : ''} · ${esc(o.hours)}</span>
+          </div>`).join('');
+        add(`<b>${esc(r.medicine)} · ${esc(r.unit)}${e.area ? ` · near ${esc(e.area)}` : ''}</b>${opts || '<span class="meta">No pharmacy we cover has it in stock right now.</span>'}`, 'event');
       }
-    } catch { /* private mode: no memory between visits */ }
+    }
+
+    let pending = null; // { code }
+    function showPharmacyMessage(e) {
+      pending = { code: e.code };
+      $('phoneCard').hidden = false;
+      $('smsIn').textContent = e.text;
+      $('smsOut').innerHTML = '';
+      $('replies').hidden = false;
+      const phone = $('phone');
+      phone.classList.remove('buzz');
+      void phone.offsetWidth;
+      phone.classList.add('buzz');
+      $('phoneCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      add(`<b>Reservation</b><span class="status-chip wait">Waiting for ${esc(e.pharmacy)} to reply…</span>`, 'event');
+    }
+    function showReservation(e) {
+      const text = { confirmed: ['ok', `${e.pharmacy} is holding it`], declined: ['no', `${e.pharmacy} can't hold it`], no_reply: ['no', `${e.pharmacy} didn't reply in time`] }[e.status];
+      if (text) add(`<b>Reservation</b><span class="status-chip ${text[0]}">${esc(text[1])}</span>`, 'event');
+      if (e.status !== 'waiting') $('replies').hidden = true;
+    }
+    $('replies').addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-answer]');
+      if (!b || !pending) return;
+      const answer = b.dataset.answer;
+      $('replies').hidden = true;
+      $('smsOut').innerHTML = `<div class="sms out">${answer} ${esc(pending.code)}</div>`;
+      try {
+        const res = await fetch('/demo/pharmacy-reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: visitorId, code: pending.code, answer }) });
+        const data = await res.json();
+        if (data.reply) $('smsOut').innerHTML += `<div class="sms" style="margin-top:10px">${esc(data.reply)}</div>`;
+      } catch { /* the call still hears nothing; leave it */ }
+      pending = null;
+    });
+
+    let source = null;
+    function listen() {
+      if (source) return;
+      source = new EventSource(`/live?id=${visitorId}`);
+      source.onmessage = (m) => {
+        const e = JSON.parse(m.data);
+        if (e.type === 'caller') add(esc(e.text), 'msg you');
+        else if (e.type === 'medline' && e.text?.trim()) add(`${esc(e.text)}${e.firstWordsMs != null ? `<small>replied in ${(e.firstWordsMs / 1000).toFixed(1)}s</small>` : ''}`, 'msg medline');
+        else if (e.type === 'results') showResults(e);
+        else if (e.type === 'pharmacy-message') showPharmacyMessage(e);
+        else if (e.type === 'reservation') showReservation(e);
+      };
+    }
 
     const setIdle = (msg) => {
       call = null;
@@ -89,13 +256,14 @@
       if (call) { call.disconnect(); return; }
       btn.disabled = true;
       status.textContent = 'Connecting...';
+      listen();
       try {
-        const res = await fetch(visitorId ? `/token?id=${visitorId}` : '/token');
+        const res = await fetch(`/token?id=${visitorId}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not start the call.');
 
         const device = new Twilio.Device(data.token, { codecPreferences: ['opus', 'pcmu'] });
-        call = await device.connect();
+        call = await device.connect({ params: { region } });
         btn.textContent = 'Hang up';
         btn.className = 'hangup';
         btn.disabled = false;

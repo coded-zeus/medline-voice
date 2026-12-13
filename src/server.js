@@ -8,6 +8,7 @@ import { CallSession } from './session.js';
 import { recall, greetingFor } from './memory.js';
 import { handleInboundText } from './inbound.js';
 import { medicines, areas } from './data.js';
+import { isWebId, subscribe } from './live.js';
 
 const escapeXml = (s) => String(s).replace(/[<>&"']/g, (c) =>
   ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
@@ -21,6 +22,7 @@ function isFromTwilio(signature, urls, params = {}) {
 const app = express();
 app.set('trust proxy', true);
 app.use(express.urlencoded({ extended: false }));
+app.use(express.json({ limit: '2kb' }));
 app.use(express.static(new URL('../public', import.meta.url).pathname));
 
 app.get('/health', (_req, res) => res.send('ok'));
@@ -50,6 +52,13 @@ app.get('/token', (req, res) => {
   res.json({ token: token.toJwt() });
 });
 
+// "ng" for callers in Nigeria, "abroad" for everyone else. The web page says which, based on the
+// browser's time zone (and a switch on the page); phone callers by their number.
+function callerRegion(body) {
+  if (['ng', 'abroad'].includes(body.region)) return body.region;
+  return /^\+234/.test(body.From ?? '') ? 'ng' : 'abroad';
+}
+
 // Twilio calls this when someone dials the number. Point the number's "A call comes in" webhook here.
 app.post('/voice', (req, res) => {
   const host = config.publicHost ?? req.headers.host;
@@ -57,10 +66,15 @@ app.post('/voice', (req, res) => {
     return res.status(403).send('Forbidden');
   }
 
+  const region = callerRegion(req.body);
+  const [provider, sttLanguage] = (region === 'ng' ? config.sttNigeria : config.sttAbroad).split(':');
+  const greeting = greetingFor(recall(req.body.From), region === 'ng' ? config.welcomeGreeting : config.welcomeGreetingAbroad);
   const attrs = {
     url: `wss://${host}/ws`,
-    welcomeGreeting: greetingFor(recall(req.body.From), config.welcomeGreeting),
+    welcomeGreeting: greeting,
     language: 'en-US',
+    ...(provider && { transcriptionProvider: provider }),
+    ...(sttLanguage && { transcriptionLanguage: sttLanguage }),
     interruptible: 'any',
     hints: medicineHints.join(','),
     ...(config.ttsProvider && { ttsProvider: config.ttsProvider }),
@@ -69,7 +83,7 @@ app.post('/voice', (req, res) => {
   const attrString = Object.entries(attrs).map(([k, v]) => `${k}="${escapeXml(v)}"`).join(' ');
 
   res.type('text/xml').send(
-    `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><ConversationRelay ${attrString} /></Connect></Response>`,
+    `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><ConversationRelay ${attrString}><Parameter name="region" value="${region}"/><Parameter name="greeting" value="${escapeXml(greeting)}"/></ConversationRelay></Connect></Response>`,
   );
 });
 
@@ -90,6 +104,20 @@ app.post('/sms', async (req, res) => {
   res.type('text/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?><Response>${reply ? `<Message>${escapeXml(reply)}</Message>` : ''}</Response>`,
   );
+});
+
+// Live captions, results and the on-screen pharmacy phone for browser calls.
+app.get('/live', (req, res) => {
+  if (!isWebId(req.query.id)) return res.status(400).end();
+  subscribe(req.query.id, res);
+});
+
+// The on-screen pharmacy phone answering a reservation (browser demo only, never a real pharmacy).
+app.post('/demo/pharmacy-reply', async (req, res) => {
+  const { id, code, answer } = req.body ?? {};
+  if (!isWebId(id) || !/^\d{4}$/.test(code ?? '') || !['YES', 'NO'].includes(answer)) return res.status(400).json({ error: 'Bad request' });
+  const reply = await handleInboundText(`web:${id}`, `${answer} ${code}`);
+  res.json({ reply });
 });
 
 // The pharmacy survey form (public/survey.html) gets its medicine and area lists here.

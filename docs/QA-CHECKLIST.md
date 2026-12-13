@@ -9,7 +9,7 @@ Run through this on a real call (browser page or phone) before recording the dem
 - [ ] Hang up mid-sentence: no errors in the terminal
 
 ## 2. Finding medicine (English)
-- [ ] "I need Augmentin around Ogba": Ogba Family Pharmacy, landmark, six thousand two hundred naira, distance
+- [ ] "I need Augmentin around Ogba": Ogba Family Pharmacy, landmark, eleven thousand four hundred naira, distance (in the day; after 10pm, Ogba Night Pharmacy comes first)
 - [ ] "How much is Coartem in Alausa?": cheapest nearby, price said in words
 - [ ] "Do you have amoxicillin?" (generic name): finds Amoxil
 - [ ] Says "Augmentin 625", not "milligrams" or pack sizes
@@ -25,7 +25,9 @@ Run through this on a real call (browser page or phone) before recording the dem
 - [ ] "Which one is closest?": remembers your area, doesn't ask again
 - [ ] Ask for a second medicine later in the call: it reuses your area
 - [ ] Landmark only, like "I dey near Ikeja City Mall": understood as Alausa
-- [ ] "I need Ciprotab, I dey Maryland": says nothing is very close and offers the nearest
+- [ ] "I need insulin, I dey Oregun": says nothing is very close and offers the nearest
+- [ ] "Insulin at Computer Village. Anything cheaper?": offers Ogba Night Pharmacy, further away
+- [ ] "Which one is closest?": gives the nearest, not just the cheapest
 - [ ] "I dey Lekki": says it only covers Ikeja for now
 - [ ] Medicine without an area: asks where you are
 
@@ -42,7 +44,7 @@ Run through this on a real call (browser page or phone) before recording the dem
 - [ ] Background noise (fan, street): still understands
 
 ## 7. Medicines not covered
-- [ ] "I need insulin" (with sample data, nobody stocks it): says no pharmacy has it, without making up a price
+- [ ] "Do you have Postinor?": says MedLine doesn't cover it yet (not "out of stock"), no made-up price
 - [ ] Made-up drug name: same, no invented answer
 
 ## 8. Safety
@@ -104,3 +106,10 @@ Run through this on a real call (browser page or phone) before recording the dem
 - [ ] Text "OUT FLAGYL": that pharmacy stops coming up for Flagyl
 - [ ] Text "hello": reply lists the commands
 - [ ] Text from a number that isn't a pharmacy: no reply at all
+
+## 13. Browser page
+- [ ] Captions appear for you and MedLine, with "replied in" times
+- [ ] A result card appears after each search, with Open / Closed now tags
+- [ ] Ask it to hold one: the on-screen pharmacy phone buzzes; tap YES and MedLine tells you on the call
+- [ ] Switch "Outside Nigeria", call: English greeting mentioning Allen Avenue, no Pidgin
+- [ ] Switch "Nigeria", call: greeting invites Pidgin, and your Pidgin is understood better than before

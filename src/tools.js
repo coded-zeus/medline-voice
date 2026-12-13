@@ -14,6 +14,18 @@ export const medicineHints = [...new Map(
 // Pharmacies this close to the caller count as "near"; the cheapest of those comes first.
 export const NEAR_KM = 2.5;
 
+// Open right now, in Lagos time. Null when the pharmacy's hours are not known.
+export function openNow(pharmacy, now = new Date()) {
+  if (!pharmacy.opens || !pharmacy.closes) return null;
+  const [h, m] = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }).split(':').map(Number);
+  const minutes = (h % 24) * 60 + m;
+  const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  return minutes >= toMin(pharmacy.opens) && minutes < toMin(pharmacy.closes);
+}
+
+// A pharmacy that is closed now is no use, even if it is cheaper.
+const openFirstThenCheapest = (a, b) => (b.openNow !== false) - (a.openNow !== false) || a.priceNaira - b.priceNaira;
+
 function distanceKm(a, b) {
   const rad = (x) => (x * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
@@ -34,7 +46,7 @@ function resolveArea(area) {
   ) ?? null;
 }
 
-export function findMedicine({ medicine, area }) {
+export function findMedicine({ medicine, area }, now = new Date()) {
   const meds = matchMedicines(medicine);
   if (!meds.length) {
     return {
@@ -60,25 +72,36 @@ export function findMedicine({ medicine, area }) {
         address: p.address,
         landmark: p.landmark,
         hours: p.hours,
+        ...(openNow(p, now) != null && { openNow: openNow(p, now) }),
         priceNaira: item.price,
         ...(item.checkedAt && { priceChecked: ageInWords(item.checkedAt) }),
         ...(place && { distanceKm: Math.round(distanceKm(place, p) * 10) / 10 }),
       }));
 
     if (place) {
-      const near = options.filter((o) => o.distanceKm <= NEAR_KM).sort((a, b) => a.priceNaira - b.priceNaira);
+      const near = options.filter((o) => o.distanceKm <= NEAR_KM).sort(openFirstThenCheapest);
       if (near.length) {
-        options = near;
+        // Scarce medicines: also show the nearest ones further out, so "anything cheaper?" has an answer.
+        const farther = options.filter((o) => o.distanceKm > NEAR_KM).sort((a, b) => a.distanceKm - b.distanceKm)
+          .slice(0, Math.max(0, 3 - near.length)).map((o) => ({ ...o, fartherAway: true }));
+        options = [...near, ...farther];
       } else {
         note = `Nothing within ${NEAR_KM} km of ${place.name}; these are the nearest that have it.`;
         options.sort((a, b) => a.distanceKm - b.distanceKm);
       }
     } else {
-      options.sort((a, b) => a.priceNaira - b.priceNaira);
+      options.sort(openFirstThenCheapest);
     }
 
     if (!options.length) note = `No pharmacy we cover has ${m.name} in stock right now.`;
-    return { medicine: m.name, unit: m.unit, options: options.slice(0, 3) };
+    // Always include the nearest one, so "which is closest?" has a true answer.
+    const top = options.slice(0, 3);
+    if (place && options.length) {
+      const nearest = options.reduce((a, b) => (b.distanceKm < a.distanceKm ? b : a));
+      if (!top.includes(nearest)) top.push(nearest);
+      top[top.indexOf(nearest)] = { ...nearest, closest: true };
+    }
+    return { medicine: m.name, unit: m.unit, options: top };
   });
 
   return {
@@ -160,6 +183,7 @@ export function createToolRunner(context) {
     switch (name) {
       case 'find_medicine': {
         const result = findMedicine(args);
+        if (result.found) context.emit?.({ type: 'results', area: result.callerArea, results: result.results });
         // Kept for returning-caller memory.
         if (result.callerArea) context.area = result.callerArea;
         const top = result.found ? result.results[0] : null;
@@ -203,6 +227,7 @@ export function createToolRunner(context) {
           quantity: args.quantity,
           arrivingInMinutes: args.arriving_in_minutes,
           callerNumber: context.callerNumber,
+          webId: context.webId,
           onUpdate: context.onReservationUpdate,
         });
         if (result.ok) context.reserved = true;
