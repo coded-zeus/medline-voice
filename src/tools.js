@@ -26,6 +26,18 @@ export function openNow(pharmacy, now = new Date()) {
 // A pharmacy that is closed now is no use, even if it is cheaper.
 const openFirstThenCheapest = (a, b) => (b.openNow !== false) - (a.openNow !== false) || a.priceNaira - b.priceNaira;
 
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+// Distances the voice can say: "just a few minutes' walk", "about one and a half kilometres".
+export function spokenDistance(km) {
+  if (km < 0.5) return "just a few minutes' walk";
+  const half = Math.max(1, Math.round(km * 2) / 2);
+  const whole = Math.floor(half);
+  const words = whole <= 10 ? NUMBER_WORDS[whole] : String(whole);
+  if (half === 1) return 'about one kilometre';
+  return `about ${words}${half % 1 ? ' and a half' : ''} kilometres`;
+}
+
 function distanceKm(a, b) {
   const rad = (x) => (x * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
@@ -75,7 +87,7 @@ export function findMedicine({ medicine, area }, now = new Date()) {
         ...(openNow(p, now) != null && { openNow: openNow(p, now) }),
         priceNaira: item.price,
         ...(item.checkedAt && { priceChecked: ageInWords(item.checkedAt) }),
-        ...(place && { distanceKm: Math.round(distanceKm(place, p) * 10) / 10 }),
+        ...(place && { distanceKm: Math.round(distanceKm(place, p) * 10) / 10, distance: spokenDistance(distanceKm(place, p)) }),
       }));
 
     if (place) {

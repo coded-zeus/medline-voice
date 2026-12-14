@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findMedicine, createToolRunner, NEAR_KM } from '../src/tools.js';
+import { findMedicine, createToolRunner, NEAR_KM, spokenDistance } from '../src/tools.js';
 
 // Fixed times in Lagos (UTC+1), so "open now" doesn't depend on when the tests run.
 const NOON = new Date('2026-12-14T11:00:00Z');
@@ -93,4 +93,10 @@ test('end_call is refused unless the caller sounded done', async () => {
     ctx.lastCallerText = bye;
     assert.equal((await run('end_call', {})).ok, true, bye);
   }
+});
+
+test('distances are given in words the voice can say', () => {
+  assert.equal(spokenDistance(0.2), "just a few minutes' walk");
+  assert.equal(spokenDistance(1.1), 'about one kilometre');
+  assert.equal(spokenDistance(1.4), 'about one and a half kilometres');
 });

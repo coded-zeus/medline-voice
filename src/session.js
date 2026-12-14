@@ -3,11 +3,12 @@ import { config } from './config.js';
 import { recall, remember, memoryNote } from './memory.js';
 import { spokenUpdate, forgetLiveCall } from './reservations.js';
 import { emit, webIdFrom } from './live.js';
+import { soundsLikeGoodbye } from './tools.js';
 
 // Browser callers have no phone number, but see captions and an on-screen pharmacy phone.
 const BROWSER_NOTE = `
 
-This is a browser call from the MedLine web page. The caller has no phone number, so never offer to text them. Read the street and landmark out if they want directions. When you reserve, the request appears on their screen on a pretend pharmacy phone: tell them to tap YES or NO there to play the pharmacy, and stay on the line.`;
+This is a browser call from the MedLine web page. The caller has no phone number, so never offer to text them. Read the street and landmark out if they want directions. When you reserve, the request appears on a pharmacy phone shown on their screen. Tell them, briefly, to tap YES or NO there to answer as the pharmacy, and that you'll stay on the line.`;
 
 // Extra guidance for callers outside Nigeria, who are most likely trying the demo.
 const ABROAD_NOTE = `
@@ -114,6 +115,10 @@ export class CallSession {
     if (this.current === controller) this.current = null;
     for (const text of this.waitingAnnouncements.splice(0)) this.announce(text);
 
+    // Safety net: the model said goodbye to a goodbye but forgot to hang up.
+    if (!this.context.endRequested && soundsLikeGoodbye(text) && /\b(goodbye|bye)\b/i.test(spoken)) {
+      this.context.endRequested = true;
+    }
     if (this.context.endRequested) {
       // Give the goodbye time to play before hanging up.
       const delay = Math.min(8000, 1500 + spoken.length * 60);
