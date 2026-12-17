@@ -147,6 +147,8 @@ export async function createReservation({ pharmacyId, medicine, quantity = 1, ar
     holdUntil: lagosTime(r.arriveBy),
     callerWillGetText: Boolean(callerNumber),
     ...(onScreen && { note: 'Browser demo: the request is on the caller\'s screen, where they play the pharmacy. Tell them to tap YES or NO on the pharmacy phone.' }),
+    // Pharmacies loaded from their websites never signed up, so their holds only ever go to the test phone.
+    ...(!onScreen && pharmacy.listed && { demoOnly: true }),
     replyExpectedWithinMinutes: config.reservationReplyMinutes,
   };
 }

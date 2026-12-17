@@ -4,7 +4,7 @@ A phone line anyone in Lagos can call, from any phone and without data, to find 
 
 Built for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (Track 1: The Voice AI Agent).
 
-> Until you import a survey, MedLine uses `data/sample-pharmacies.json`: 14 made-up pharmacies in Ikeja whose prices are spread across real prices listed by Nigerian online pharmacies in December 2026 (`data/price-sources.json`). Real survey data goes in `data/pharmacies.json` (see [Pharmacy survey](#pharmacy-survey)).
+> MedLine ships with `data/listed-pharmacies.json`: 29 real pharmacy branches across Lagos (20 HealthPlus branches, 6 Afonchies branches around Ajah and Lekki, Asset Pharmacy in Ikeja, HubPharm in Ketu and Enavec Pharmacy in Festac) with the prices they list on their own websites for 3,393 medicines, read on 16 and 17 December 2026. These are listed prices, not shelf checks, so MedLine says "listed price" and tells callers to confirm at the branch. None of these pharmacies has signed up, so MedLine holds no phone numbers for them and never texts them. See [Listed prices](#listed-prices). Your own survey data goes in `data/pharmacies.json` and takes over when present (see [Pharmacy survey](#pharmacy-survey)). The tests use `data/sample-pharmacies.json`, 14 made-up pharmacies in Ikeja.
 
 ## How it works
 
@@ -86,6 +86,14 @@ Pharmacies in Nigeria may prefer WhatsApp, since replying to a US number by SMS 
 3. `npm run import-survey -- ~/Downloads/medline-survey-2026-12-14.json` (several files are fine). Add `--coverage "Yaba, Lagos"` if you surveyed somewhere other than Ikeja.
 4. It writes `data/pharmacies.json` and prints the price gap for each medicine. Phone numbers go to `data/pharmacy-phones.json`, which is never committed.
 5. Restart MedLine. On Render, commit `data/pharmacies.json` and add `pharmacy-phones.json` as a Secret File.
+
+## Listed prices
+
+`data/listed-stores.json` is kept by hand: the areas MedLine knows, each real branch (address, hours, map point, taken from the chain's own store page) and which online listing matches each medicine. `npm run fetch-prices` reads each shop's public product list, slowly, and writes `data/listed-pharmacies.json` with today's date. Only items listed as in stock are kept.
+
+- Check a site's `robots.txt` before adding it. Shops that block crawlers or AI bots are left out.
+- A chain lists one online price, so every branch of that chain shows the same price. A branch can charge differently or have none on the shelf.
+- Reading a public price list is not permission to republish it. This is fine for a credited demo; get each pharmacy's agreement before running MedLine as a real service.
 
 ## Deploy on Render (free)
 

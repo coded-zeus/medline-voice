@@ -12,8 +12,8 @@ const HELP = 'MedLine commands:\nPRICE AUGMENTIN 6500 - update a price\nOUT FLAG
 function findOne(words) {
   const { medicine, candidates } = bestMedicine(words);
   if (medicine) return { medicine };
-  if (candidates.length) return { error: `MedLine: which one? ${candidates.map((m) => m.name).join(', ')}. Use the full name, e.g. PRICE ${candidates[0].name.toUpperCase()} 5000` };
-  return { error: `MedLine: we don't list "${words}" yet. We list: ${medicines.map((m) => m.name.split(' ')[0]).join(', ')}.` };
+  if (candidates.length) return { error: `MedLine: which one? ${candidates.slice(0, 6).map((m) => m.name).join(', ')}. Use the full name, e.g. PRICE ${candidates[0].name.toUpperCase()} 5000` };
+  return { error: `MedLine: we don't list "${words}" yet. We list, for example: ${[...new Set(medicines.map((m) => m.name.split(' ')[0]))].slice(0, 12).join(', ')}.` };
 }
 
 export async function handleInboundText(from, body) {
@@ -26,6 +26,8 @@ export async function handleInboundText(from, body) {
   if (String(from).startsWith('web:')) return null;
   const pharmacy = pharmacyByPhone(from);
   if (!pharmacy) return null;
+  // Pharmacies loaded from their own websites never signed up, so a text cannot change their prices.
+  if (pharmacy.listed) return `MedLine: prices for ${pharmacy.name} come from its website and cannot be changed by text. Reply YES or NO with the 4-digit code to answer a request.`;
 
   const price = text.match(/^(?:price|in)\s+(.+?)\s+(?:n|₦|ngn)?\s*([\d,]+)(?:\s*naira)?$/i);
   if (price) {

@@ -4,27 +4,42 @@ import { medicines, areas, pharmacies, coverage, normalize, matchMedicines, stoc
 import { createReservation } from './reservations.js';
 import { sendText, canText } from './messaging.js';
 
-// Words to help speech recognition catch drug and place names.
+// Words to help speech recognition catch drug and place names. Areas and brand names go first,
+// and the list is cut off so a long medicine list cannot overload the speech service.
+const MAX_HINTS = 100;
 export const medicineHints = [...new Map(
-  medicines.flatMap((m) => [m.name.split(' ')[0], ...m.aliases])
-    .concat(pharmacies.map((p) => p.area))
+  pharmacies.map((p) => p.area)
+    .concat(medicines.map((m) => m.name.split(' ')[0]))
+    .concat(medicines.flatMap((m) => m.aliases))
     .map((w) => [w.toLowerCase(), w]),
-).values()];
+).values()].slice(0, MAX_HINTS);
 
 // Pharmacies this close to the caller count as "near"; the cheapest of those comes first.
 export const NEAR_KM = 2.5;
 
+const lagosClock = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Lagos' });
+
 // Open right now, in Lagos time. Null when the pharmacy's hours are not known.
+// "days" holds any day that differs, like { sun: ["10:00", "21:00"] } or { sun: null } for closed.
+// Open all day is "00:00" to "24:00".
 export function openNow(pharmacy, now = new Date()) {
   if (!pharmacy.opens || !pharmacy.closes) return null;
-  const [h, m] = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }).split(':').map(Number);
-  const minutes = (h % 24) * 60 + m;
+  const { weekday, hour, minute } = Object.fromEntries(lagosClock.formatToParts(now).map((p) => [p.type, p.value]));
+  const today = pharmacy.days?.[weekday.toLowerCase()];
+  if (today === null) return false;
+  const [opens, closes] = today ?? [pharmacy.opens, pharmacy.closes];
+  const minutes = Number(hour) * 60 + Number(minute);
   const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  return minutes >= toMin(pharmacy.opens) && minutes < toMin(pharmacy.closes);
+  return minutes >= toMin(opens) && minutes < toMin(closes);
 }
 
-// A pharmacy that is closed now is no use, even if it is cheaper.
-const openFirstThenCheapest = (a, b) => (b.openNow !== false) - (a.openNow !== false) || a.priceNaira - b.priceNaira;
+// A pharmacy that is closed now is no use, even if it is cheaper. Chains list one price for
+// every branch, so the nearer branch wins a tie.
+const openFirstThenCheapest = (a, b) =>
+  (b.openNow !== false) - (a.openNow !== false) || a.priceNaira - b.priceNaira || (a.distanceKm ?? 0) - (b.distanceKm ?? 0);
+
+const MAX_MATCHES = 6; // medicines in one answer
+const MAX_EXAMPLES = 40; // names offered when nothing matches
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
@@ -47,25 +62,44 @@ function distanceKm(a, b) {
 }
 
 // Turn what the caller said ("near Ogba market", "Toyin") into a known place with coordinates.
+// Whole words only. The longest match wins, then the one said first, so "Ikeja GRA" is not plain
+// Ikeja, "Ikota, Lekki" is Ikota, and "VI" is not "village".
 function resolveArea(area) {
-  const a = normalize(area);
-  if (!a) return null;
-  return areas.find((x) =>
-    [x.name, ...x.aliases].some((n) => {
-      const k = normalize(n);
-      return a.includes(k) || k.includes(a);
-    }),
-  ) ?? null;
+  const a = ` ${normalize(area)} `;
+  if (!a.trim()) return null;
+  let best = null;
+  for (const x of areas) {
+    for (const n of [x.name, ...x.aliases]) {
+      const k = ` ${normalize(n)} `;
+      if (!a.includes(k) && !k.includes(a)) continue;
+      const at = Math.max(a.indexOf(k), 0);
+      if (!best || k.length > best.length || (k.length === best.length && at < best.at)) best = { area: x, length: k.length, at };
+    }
+  }
+  return best?.area ?? null;
 }
 
 export function findMedicine({ medicine, area }, now = new Date()) {
-  const meds = matchMedicines(medicine);
+  // A medicine no pharmacy lists at all is one we do not cover, not one that is out of stock.
+  const listed = new Set(pharmacies.flatMap((p) => Object.keys(stockOf(p))));
+  const listedSomewhere = (m) => listed.has(m.id);
+  const matched = matchMedicines(medicine);
+  const meds = matched.some(listedSomewhere) ? matched.filter(listedSomewhere) : matched.filter((m) => pharmacies.some((p) => p.stock[m.id]));
   if (!meds.length) {
     return {
       found: false,
       message: `No medicine matching "${medicine}" in the database.`,
-      medicinesWeCover: medicines.map((m) => m.name),
+      medicinesWeCover: medicines.filter(listedSomewhere).slice(0, MAX_EXAMPLES).map((m) => m.name),
     };
+  }
+
+  // "Vitamin C" or "Benylin" can match dozens. Read out a few, names that start with what was said first.
+  const q = normalize(medicine);
+  const moreMatches = Math.max(0, meds.length - MAX_MATCHES);
+  if (moreMatches) {
+    const starts = (m) => normalize(m.name).startsWith(q);
+    meds.sort((a, b) => starts(b) - starts(a));
+    meds.length = MAX_MATCHES;
   }
 
   const place = resolveArea(area);
@@ -83,9 +117,10 @@ export function findMedicine({ medicine, area }, now = new Date()) {
         area: p.area,
         address: p.address,
         landmark: p.landmark,
-        hours: p.hours,
+        hours: p.hours ?? 'not listed, so the caller should confirm before going',
         ...(openNow(p, now) != null && { openNow: openNow(p, now) }),
         priceNaira: item.price,
+        ...(p.listed && { listedPrice: true }),
         ...(item.checkedAt && { priceChecked: ageInWords(item.checkedAt) }),
         ...(place && { distanceKm: Math.round(distanceKm(place, p) * 10) / 10, distance: spokenDistance(distanceKm(place, p)) }),
       }));
@@ -105,7 +140,6 @@ export function findMedicine({ medicine, area }, now = new Date()) {
       options.sort(openFirstThenCheapest);
     }
 
-    if (!options.length) note = `No pharmacy we cover has ${m.name} in stock right now.`;
     // Always include the nearest one, so "which is closest?" has a true answer.
     const top = options.slice(0, 3);
     if (place && options.length) {
@@ -116,12 +150,17 @@ export function findMedicine({ medicine, area }, now = new Date()) {
     return { medicine: m.name, unit: m.unit, options: top };
   });
 
+  // "Augmentin" matches both strengths. Keep the ones somebody has; say so only if nobody has any.
+  const inStock = results.filter((r) => r.options.length);
+  if (!inStock.length) note = `No pharmacy we cover has ${meds.map((m) => m.name).join(' or ')} in stock right now.`;
+
   return {
     found: true,
     callerArea: place?.name,
     coverage: `Pharmacies in and around ${coverage} only. Distances are straight-line estimates.`,
     note,
-    results,
+    ...(moreMatches && { moreMatches: `${moreMatches} more medicines match "${medicine}". Ask the caller for the exact name, strength or form.` }),
+    results: inStock.length ? inStock : results,
   };
 }
 
@@ -131,7 +170,7 @@ function pharmacySms(pharmacyId, medicine) {
   const stock = stockOf(p);
   const [m] = matchMedicines(medicine).filter((x) => stock[x.id]);
   const price = m ? `\n${m.name}: N${stock[m.id].price.toLocaleString('en-NG')} (${m.unit})` : '';
-  return `MedLine: ${p.name}\n${p.address}, ${p.landmark}\nOpen ${p.hours}${price}`;
+  return `MedLine: ${p.name}\n${p.address}, ${p.landmark}${p.hours ? `\nOpen ${p.hours}` : ''}${price}`;
 }
 
 export const toolDeclarations = [
@@ -142,7 +181,7 @@ export const toolDeclarations = [
       type: Type.OBJECT,
       properties: {
         medicine: { type: Type.STRING, description: 'The medicine as the caller said it, brand or generic, e.g. "Augmentin" or "paracetamol".' },
-        area: { type: Type.STRING, description: 'Area, street or landmark where the caller is, e.g. "Allen Avenue" or "Ogba". Reuse the area they gave earlier in the call. Leave out only if they never said.' },
+        area: { type: Type.STRING, description: 'Area, street or landmark where the caller is, e.g. "Allen Avenue", "Surulere" or "Lekki Phase 1". Reuse the area they gave earlier in the call. Leave out only if they never said.' },
       },
       required: ['medicine'],
     },

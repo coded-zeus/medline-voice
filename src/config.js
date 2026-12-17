@@ -53,8 +53,9 @@ export const config = {
 
   maxSmsPerCall: 2,
 
-  // Pharmacies and prices. Uses the real survey data once scripts/import-survey.js has made it.
-  dataFile: process.env.DATA_FILE || firstExisting(here('../data/pharmacies.json'), here('../data/sample-pharmacies.json')),
+  // Pharmacies and prices. Survey data from scripts/import-survey.js comes first, then the real
+  // pharmacies and their listed prices from scripts/fetch-listed-prices.js, then the made-up sample.
+  dataFile: process.env.DATA_FILE || firstExisting(here('../data/pharmacies.json'), here('../data/listed-pharmacies.json'), here('../data/sample-pharmacies.json')),
   // Pharmacy phone numbers, kept out of git. On Render, upload as a Secret File.
   phonesFile: process.env.PHARMACY_PHONES_FILE || firstExisting('/etc/secrets/pharmacy-phones.json', here('../data/pharmacy-phones.json')),
 

@@ -31,7 +31,7 @@ It never gives medical advice. Symptoms get a kind referral to a pharmacist or d
 - **Twilio Voice JavaScript SDK** lets anyone call from the browser, with live captions, result cards, and an on-screen "pharmacy phone" so you can play the pharmacy and hear MedLine react mid-call.
 - Safety and cost limits: Twilio signature checks, 5-minute calls, rate-limited browser calls, one reservation per call and three per caller per day, and browser callers can never text a real pharmacy. Returning callers are stored under a hash, never their phone number.
 
-**About the data:** the demo covers Ikeja, Lagos with 14 made-up pharmacies. Their prices are spread across real prices listed by Nigerian online pharmacies in December 2026 (sources in `data/price-sources.json`). The repo includes a phone survey form and an import script for loading real pharmacies, with their permission, when MedLine goes live.
+**About the data:** the demo covers Lagos with 29 real pharmacy branches (20 HealthPlus branches, 6 Afonchies branches around Ajah and Lekki, Asset Pharmacy in Ikeja, HubPharm in Ketu and Enavec Pharmacy in Festac) and the prices they list on their own websites for 3,393 medicines, read on 16 and 17 December 2026 by a script in the repo. These are listed online prices, not shelf checks, so MedLine says "listed price" and tells callers to confirm at the branch. None of these pharmacies has signed up yet, so MedLine never texts them: in the demo, hold requests go to the on-screen pharmacy phone or a test phone. The repo also includes a phone survey form and an import script for signing up pharmacies, with their permission, when MedLine goes live.
 
 ## Demo video script (under 3 minutes)
 
@@ -39,7 +39,7 @@ Their rule: show a live call working in the first 10 to 15 seconds. Record the b
 
 | Time | Show | Say or do |
 |---|---|---|
-| 0:00–0:15 | Browser call, captions on | "I need Augmentin around Ogba." MedLine answers with pharmacy, landmark, price and distance; the result card appears. |
+| 0:00–0:15 | Browser call, captions on | "I need Augmentin around Surulere." MedLine answers with pharmacy, landmark, price and distance; the result card appears. |
 | 0:15–0:35 | Title card: MedLine | "The same Augmentin is listed from ₦9,500 to ₦15,700 online. Finding who has it means walking shop to shop, and most tools need a smartphone. MedLine is a phone call." |
 | 0:35–1:05 | Call in Pidgin | "Abeg where I fit buy Coartem for Opebi?" Then "E far?" Shows Pidgin and real distances. |
 | 1:05–1:40 | Reservation | "Abeg make dem keep one for me." The pharmacy phone buzzes on screen; tap YES. MedLine says "Good news, they're holding it" while you're still on the call. |

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MedLine</title>
-  <meta name="description" content="Call MedLine from your browser to find medicine prices and stock at pharmacies near you in Ikeja, Lagos, in English or Pidgin.">
+  <meta name="description" content="Call MedLine from your browser to find medicine prices and stock at pharmacies near you in Lagos, in English or Pidgin.">
   <style>
     :root {
       --bg: #f6f7f4; --card: #ffffff; --text: #17201b; --muted: #5b6660; --soft: #eef2ee;
@@ -105,7 +105,7 @@
         <ul class="try" id="try"></ul>
       </div>
 
-      <p class="note">Covers Ikeja, Lagos. The pharmacies in this demo are made up; their prices are based on real prices listed by Nigerian online pharmacies in December 2026. MedLine gives prices and locations only, never medical advice. In an emergency, call 112.</p>
+      <p class="note">Covers Lagos: 29 real pharmacy branches, with the prices they listed on their own websites on 16 and 17 December 2026. A branch can charge differently or be out of stock, so confirm before you go. These pharmacies have not signed up to MedLine, so in this demo nothing is sent to them. MedLine gives prices and locations only, never medical advice. In an emergency, call 112.</p>
     </main>
 
     <section>
@@ -128,7 +128,7 @@
             </div>
           </div>
         </div>
-        <p class="phone-caption">On a real call this goes to the pharmacy by SMS. In this demo, you play the pharmacy. Stay on the call to hear MedLine react.</p>
+        <p class="phone-caption">Once a pharmacy signs up, this goes to them by SMS. In this demo, you play the pharmacy. Stay on the call to hear MedLine react.</p>
       </div>
     </section>
   </div>
@@ -156,7 +156,7 @@
 
     // Nigeria: the greeting invites Pidgin.
     const TRY = {
-      ng: ['"I need Augmentin around Ogba."', '"Abeg where I fit buy Coartem for Opebi?"', '"Which one dey open now?"', '"Can you ask them to keep one for me?"', '"My head dey pain me, wetin I go take?"'],
+      ng: ['"I need Augmentin around Surulere."', '"Abeg where I fit buy Coartem for Opebi?"', '"Which one dey open now?"', '"Can you ask them to keep one for me?"', '"My head dey pain me, wetin I go take?"'],
       abroad: ['"I need Augmentin near Allen Avenue."', '"Is it far? Which one is open now?"', '"Can you ask them to keep one for me?"', '"Where can I get insulin?"', '"I have a headache, what should I take?"'],
     };
     let region = store.get('medline-region');
